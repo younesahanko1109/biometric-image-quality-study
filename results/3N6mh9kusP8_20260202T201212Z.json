@@ -1,0 +1,35 @@
+{
+  "participant_id": "3N6mh9kusP8",
+  "created_utc": "2026-02-02T20:12:02.169714Z",
+  "submitted_utc": "2026-02-02T20:12:12.630Z",
+  "demographics": {
+    "age_range": "18-24",
+    "gender": "Female",
+    "background": "Imaging / Photography"
+  },
+  "device": {
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36",
+    "window_w": 1280,
+    "window_h": 631
+  },
+  "responses": [
+    {
+      "trial_id": "t1",
+      "compression_type": "demo_codec_A",
+      "left_url": "/static/images/demo/img1_original.png",
+      "right_url": "/static/images/demo/img1_compressed.png",
+      "left_is_original": true,
+      "rating_A": 36,
+      "rating_B": 68
+    },
+    {
+      "trial_id": "t2",
+      "compression_type": "demo_codec_A",
+      "left_url": "/static/images/demo/img2_compressed.png",
+      "right_url": "/static/images/demo/img2_original.png",
+      "left_is_original": false,
+      "rating_A": 0,
+      "rating_B": 100
+    }
+  ]
+}

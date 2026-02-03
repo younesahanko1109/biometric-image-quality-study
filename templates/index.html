@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>DSCQS Survey</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <main class="container">
+    <h1>Image Quality Survey (DSCQS)</h1>
+
+    <section id="intro" class="card">
+      <p>
+        You will see pairs of images: one original and one compressed version.
+        For each pair, rate the quality of the <b>compressed</b> image compared to the original using the slider.
+      </p>
+
+      <div class="grid2">
+        <label class="field">
+          <span>Age range (optional)</span>
+          <select id="ageRange">
+            <option value="">Prefer not to say</option>
+            <option>18–24</option><option>25–34</option><option>35–44</option>
+            <option>45–54</option><option>55–64</option><option>65+</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Gender (optional)</span>
+          <select id="gender">
+            <option value="">Prefer not to say</option>
+            <option>Female</option><option>Male</option><option>Non-binary</option>
+            <option>Other</option>
+          </select>
+        </label>
+      </div>
+
+      <label class="field">
+        <span>Background (optional)</span>
+        <input id="background" placeholder="e.g., student, imaging, security, etc." />
+      </label>
+
+      <label class="checkbox">
+        <input id="consent" type="checkbox" />
+        <span>I agree to participate. I will not save or distribute the shown images.</span>
+      </label>
+
+      <button id="startBtn" class="btn">Start</button>
+      <p id="introMsg" class="muted"></p>
+    </section>
+
+    <section id="task" class="card hidden">
+      <div class="topbar">
+        <div id="progress" class="muted"></div>
+        <div class="muted">Participant ID: <span id="pid"></span></div>
+      </div>
+
+      <div class="images">
+        <figure>
+          <img id="imgLeft" alt="Left image" />
+          <figcaption id="capLeft"></figcaption>
+        </figure>
+
+        <figure>
+          <img id="imgRight" alt="Right image" />
+          <figcaption id="capRight"></figcaption>
+        </figure>
+      </div>
+
+      <div class="rating">
+        <div class="muted">
+          Rate the <b>compressed</b> image quality compared to the original (0 = very bad, 100 = identical).
+        </div>
+
+        <div class="sliderRow">
+          <span>0</span>
+          <input id="score" type="range" min="0" max="100" value="50" />
+          <span>100</span>
+        </div>
+        <div class="scoreOut">Score: <span id="scoreVal">50</span></div>
+
+        <div class="navRow">
+          <button id="nextBtn" class="btn">Next</button>
+        </div>
+
+        <p id="taskMsg" class="muted"></p>
+      </div>
+    </section>
+
+    <section id="done" class="card hidden">
+      <h2>Thank you!</h2>
+      <p>Your responses have been submitted.</p>
+      <p class="muted">You can now close this page.</p>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+{
+  "study_id": "dscqs_demo_v1",
+  "participant_id": "p_v994tq3s",
+  "demographics": {
+    "age_range": "25–34",
+    "gender": "Non-binary",
+    "background": "MIS"
+  },
+  "device": {
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36",
+    "viewport_w": 1280,
+    "viewport_h": 631
+  },
+  "responses": [
+    {
+      "pair_id": "demo_1",
+      "compression_type": "demo_codec_a",
+      "slider_score_0_100": 42,
+      "left_kind": "original",
+      "right_kind": "compressed",
+      "duration_ms": 16431
+    },
+    {
+      "pair_id": "demo_2",
+      "compression_type": "demo_codec_a",
+      "slider_score_0_100": 50,
+      "left_kind": "original",
+      "right_kind": "compressed",
+      "duration_ms": 9542
+    }
+  ],
+  "server_received_utc": "20260202T212728Z"
+}
