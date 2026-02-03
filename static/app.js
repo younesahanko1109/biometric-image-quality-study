@@ -158,15 +158,30 @@ nextBtn.addEventListener("click", async () => {
     body: JSON.stringify(payload)
   });
 
-  const out = await r.json();
-  if (!out.ok) {
-    taskMsg.textContent = `Error: ${out.error || "submit failed"}`;
-    nextBtn.disabled = false;
-    return;
-  }
+const out = await r.json();
+if (!out.ok) {
+  taskMsg.textContent = `Error: ${out.error || "submit failed"}`;
+  nextBtn.disabled = false;
+  return;
+}
 
-  task.classList.add("hidden");
-  done.classList.remove("hidden");
+// ✅ Create a downloadable JSON file for the participant
+const safeTs = new Date().toISOString().replaceAll(":", "-");
+const filename = `${participant_id}_${safeTs}.json`;
+const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+const url = URL.createObjectURL(blob);
+
+const a = document.createElement("a");
+a.href = url;
+a.download = filename;
+document.body.appendChild(a);
+a.click();
+a.remove();
+URL.revokeObjectURL(url);
+
+task.classList.add("hidden");
+done.classList.remove("hidden");
+
 });
 
 loadConfig().catch((e) => {
