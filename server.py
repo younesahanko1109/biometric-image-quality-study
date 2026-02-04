@@ -33,12 +33,35 @@ os.makedirs(RESULT_DIR, exist_ok=True)
 # ----------------------------
 # Supabase setup (server-side only!)
 # ----------------------------
-SUPABASE_URL = os.environ.get("SUPABASE_URL")
-SUPABASE_SERVICE_ROLE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
+def _get_env_str(name: str) -> str:
+    """Read env var and strip whitespace/newlines to avoid invalid key issues."""
+    val = os.environ.get(name)
+    return val.strip() if isinstance(val, str) else ""
+
+SUPABASE_URL = _get_env_str("SUPABASE_URL")
+
+# Accept either name just in case (Render screenshot shows SERVICE_ROLE_KEY)
+SUPABASE_SERVICE_ROLE_KEY = (
+    _get_env_str("SUPABASE_SERVICE_ROLE_KEY")
+    or _get_env_str("SUPABASE_SERVICE_ROLE_KEY")
+)
 
 supabase: Optional[Client] = None
+supabase_init_error: Optional[str] = None
+
 if SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY:
-    supabase = create_client(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
+    try:
+        supabase = create_client(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
+    except Exception as e:
+        supabase = None
+        supabase_init_error = f"{type(e).__name__}: {e}"
+else:
+    missing = []
+    if not SUPABASE_URL:
+        missing.append("SUPABASE_URL")
+    if not SUPABASE_SERVICE_ROLE_KEY:
+        missing.append("SUPABASE_SERVICE_ROLE_KEY")
+    supabase_init_error = f"Missing env var(s): {', '.join(missing)}"
 
 
 # ----------------------------
@@ -81,6 +104,9 @@ def health():
         "templates_folder": app.template_folder,
         "results_folder": RESULT_DIR,
         "supabase_configured": bool(supabase),
+        "supabase_init_error": supabase_init_error,
+        # Helpful to detect accidental whitespace in URL
+        "supabase_url_prefix_ok": SUPABASE_URL.startswith("https://"),
     })
 
 
@@ -118,7 +144,6 @@ def config():
 def submit():
     data = request.get_json(force=True) or {}
 
-    # Basic validation
     responses = data.get("responses")
     if not isinstance(responses, list) or len(responses) == 0:
         return jsonify({"ok": False, "error": "Missing/invalid responses"}), 400
@@ -132,16 +157,15 @@ def submit():
     data["server_received_utc"] = ts
 
     # ----------------------------
-    # 1) Save to Supabase
+    # Save to Supabase
     # ----------------------------
     if supabase is None:
-        # Helpful error if env vars are missing on Render
         return jsonify({
             "ok": False,
-            "error": "Supabase not configured. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY on the server."
+            "error": "Supabase not configured/failed to init.",
+            "details": supabase_init_error,
         }), 500
 
-    # Participants table row
     participant_row = {
         "study_id": study_id,
         "participant_id": participant_id,
@@ -153,8 +177,8 @@ def submit():
         "viewport_h": device.get("viewport_h"),
     }
 
-    # Insert participant. If you created a unique index (study_id, participant_id),
-    # this try/except handles the "already exists" case by selecting the existing row.
+    # Insert participant. If you added a unique constraint (study_id, participant_id),
+    # this handles duplicates by selecting the existing row.
     try:
         ins = supabase.table("participants").insert(participant_row).execute()
         participant_pk = ins.data[0]["id"]
@@ -171,7 +195,6 @@ def submit():
             return jsonify({"ok": False, "error": "Failed to upsert participant"}), 500
         participant_pk = sel.data[0]["id"]
 
-    # Responses table rows
     response_rows = []
     for r in responses:
         response_rows.append({
@@ -187,11 +210,10 @@ def submit():
     try:
         supabase.table("responses").insert(response_rows).execute()
     except Exception as e:
-        return jsonify({"ok": False, "error": f"Failed to insert responses: {str(e)}"}), 500
+        return jsonify({"ok": False, "error": f"Failed to insert responses: {type(e).__name__}: {e}"}), 500
 
     # ----------------------------
-    # 2) Optional: also save JSON locally (useful in local testing)
-    #    You can turn this off by setting SAVE_LOCAL_RESULTS=0
+    # Optional local saving (turn off on Render with SAVE_LOCAL_RESULTS=0)
     # ----------------------------
     save_local = os.environ.get("SAVE_LOCAL_RESULTS", "1") == "1"
     saved_as = None
@@ -203,7 +225,6 @@ def submit():
                 json.dump(data, f, ensure_ascii=False, indent=2)
             saved_as = filename
         except Exception:
-            # Don't fail the whole request if local saving fails (Render filesystem can be ephemeral)
             saved_as = None
 
     return jsonify({
