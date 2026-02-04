@@ -34,20 +34,14 @@ os.makedirs(RESULT_DIR, exist_ok=True)
 # Supabase setup (server-side only!)
 # ----------------------------
 def _get_env_str(name: str) -> str:
-    """Read env var and strip whitespace/newlines to avoid invalid key issues."""
     val = os.environ.get(name)
     return val.strip() if isinstance(val, str) else ""
 
 SUPABASE_URL = _get_env_str("SUPABASE_URL")
+SUPABASE_SERVICE_ROLE_KEY = _get_env_str("SUPABASE_SERVICE_ROLE_KEY")  # <-- matches Render
 
-# Accept either name just in case (Render screenshot shows SERVICE_ROLE_KEY)
-SUPABASE_SERVICE_ROLE_KEY = (
-    _get_env_str("SUPABASE_SERVICE_ROLE_KEY")
-    or _get_env_str("SUPABASE_SERVICE_ROLE_KEY")
-)
-
-supabase: Optional[Client] = None
-supabase_init_error: Optional[str] = None
+supabase: Client | None = None
+supabase_init_error: str | None = None
 
 if SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY:
     try:
@@ -94,7 +88,6 @@ def file_exists_in_static(relpath: str) -> bool:
 def index():
     return render_template("index.html")
 
-
 @app.get("/health")
 def health():
     return jsonify({
@@ -103,10 +96,20 @@ def health():
         "static_folder": app.static_folder,
         "templates_folder": app.template_folder,
         "results_folder": RESULT_DIR,
+
+        # Supabase diagnostics (SAFE – no secrets exposed)
         "supabase_configured": bool(supabase),
         "supabase_init_error": supabase_init_error,
-        # Helpful to detect accidental whitespace in URL
-        "supabase_url_prefix_ok": SUPABASE_URL.startswith("https://"),
+
+        # Environment sanity checks
+        "supabase_url_prefix_ok": SUPABASE_URL.startswith("https://") if SUPABASE_URL else False,
+        "supabase_url_present": bool(SUPABASE_URL),
+        "supabase_key_present": bool(SUPABASE_SERVICE_ROLE_KEY),
+        "supabase_key_prefix": (
+            SUPABASE_SERVICE_ROLE_KEY[:10] + "..."
+            if SUPABASE_SERVICE_ROLE_KEY else None
+        ),
+        "supabase_key_length": len(SUPABASE_SERVICE_ROLE_KEY) if SUPABASE_SERVICE_ROLE_KEY else 0,
     })
 
 
