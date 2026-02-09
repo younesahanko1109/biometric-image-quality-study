@@ -23,3 +23,19 @@ figcaption { text-align: center; margin-top: 8px; font-size: 14px; color: #444; 
 .sliderRow { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; gap: 10px; margin: 10px 0; }
 .scoreOut { font-weight: 700; margin: 6px 0 10px; }
 .navRow { display: flex; justify-content: flex-end; }
+
+.twoRatings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.ratingBox {
+  border: 1px solid #eee;
+  border-radius: 12px;
+  padding: 12px;
+  background: #fafafa;
+}
+
+.center { text-align: center; }

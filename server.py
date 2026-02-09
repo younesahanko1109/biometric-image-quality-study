@@ -204,7 +204,9 @@ def submit():
             "participant_pk": participant_pk,
             "pair_id": r.get("pair_id"),
             "compression_type": r.get("compression_type"),
-            "slider_score_0_100": r.get("slider_score_0_100"),
+            "left_score_0_100": r.get("left_score_0_100"),
+"right_score_0_100": r.get("right_score_0_100"),
+
             "left_kind": r.get("left_kind"),
             "right_kind": r.get("right_kind"),
             "duration_ms": r.get("duration_ms"),

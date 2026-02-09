@@ -22,8 +22,12 @@ const imgRight = el("imgRight");
 const capLeft = el("capLeft");
 const capRight = el("capRight");
 
-const score = el("score");
-const scoreVal = el("scoreVal");
+const scoreLeft = el("scoreLeft");
+const scoreLeftVal = el("scoreLeftVal");
+
+const scoreRight = el("scoreRight");
+const scoreRightVal = el("scoreRightVal");
+
 const nextBtn = el("nextBtn");
 const taskMsg = el("taskMsg");
 
@@ -50,10 +54,16 @@ function shuffleTwo(a, b) {
 async function loadConfig() {
   const r = await fetch("/config");
   CONFIG = await r.json();
-  score.min = CONFIG.scale.min;
-  score.max = CONFIG.scale.max;
-  score.value = CONFIG.scale.default;
-  scoreVal.textContent = score.value;
+scoreLeft.min = CONFIG.scale.min;
+scoreLeft.max = CONFIG.scale.max;
+scoreLeft.value = CONFIG.scale.default;
+scoreLeftVal.textContent = scoreLeft.value;
+
+scoreRight.min = CONFIG.scale.min;
+scoreRight.max = CONFIG.scale.max;
+scoreRight.value = CONFIG.scale.default;
+scoreRightVal.textContent = scoreRight.value;
+
 }
 
 function showPair(i) {
@@ -82,15 +92,24 @@ function showPair(i) {
   capRight.textContent = "Image B";
 
   progressOut.textContent = `Pair ${i + 1} / ${CONFIG.pairs.length}`;
-  score.value = CONFIG.scale.default;
-  scoreVal.textContent = score.value;
+scoreLeft.value = CONFIG.scale.default;
+scoreLeftVal.textContent = scoreLeft.value;
+
+scoreRight.value = CONFIG.scale.default;
+scoreRightVal.textContent = scoreRight.value;
+
 
   pairStartMs = Date.now();
 }
 
-score.addEventListener("input", () => {
-  scoreVal.textContent = score.value;
+scoreLeft.addEventListener("input", () => {
+  scoreLeftVal.textContent = scoreLeft.value;
 });
+
+scoreRight.addEventListener("input", () => {
+  scoreRightVal.textContent = scoreRight.value;
+});
+
 
 startBtn.addEventListener("click", async () => {
   introMsg.textContent = "";
@@ -116,14 +135,20 @@ nextBtn.addEventListener("click", async () => {
 
   // DSCQS rating target: compressed vs original
   // We store which side was compressed to interpret later.
-  responses.push({
-    pair_id: current.pair_id,
-    compression_type: current.compression_type,
-    slider_score_0_100: Number(score.value),
-    left_kind: current.left_kind,
-    right_kind: current.right_kind,
-    duration_ms
-  });
+responses.push({
+  pair_id: current.pair_id,
+  compression_type: current.compression_type,
+
+  // DSCQS: two independent quality ratings
+  left_score_0_100: Number(scoreLeft.value),
+  right_score_0_100: Number(scoreRight.value),
+
+  // store mapping for analysis
+  left_kind: current.left_kind,
+  right_kind: current.right_kind,
+  duration_ms
+});
+
 
   idx += 1;
 

@@ -68,24 +68,41 @@
         </figure>
       </div>
 
-      <div class="rating">
-        <div class="muted">
-          Rate the <b>compressed</b> image quality compared to the original (0 = very bad, 100 = identical).
-        </div>
+<div class="rating">
+  <div class="muted">
+    Please rate the <b>visual quality</b> of each image independently.
+    (Do not try to guess which one is original/compressed.)
+  </div>
 
-        <div class="sliderRow">
-          <span>0</span>
-          <input id="score" type="range" min="0" max="100" value="50" />
-          <span>100</span>
-        </div>
-        <div class="scoreOut">Score: <span id="scoreVal">50</span></div>
-
-        <div class="navRow">
-          <button id="nextBtn" class="btn">Next</button>
-        </div>
-
-        <p id="taskMsg" class="muted"></p>
+  <div class="twoRatings">
+    <div class="ratingBox">
+      <div class="muted center">Rate Image A</div>
+      <div class="sliderRow">
+        <span>0</span>
+        <input id="scoreLeft" type="range" min="0" max="100" value="50" />
+        <span>100</span>
       </div>
+      <div class="scoreOut center">Score A: <span id="scoreLeftVal">50</span></div>
+    </div>
+
+    <div class="ratingBox">
+      <div class="muted center">Rate Image B</div>
+      <div class="sliderRow">
+        <span>0</span>
+        <input id="scoreRight" type="range" min="0" max="100" value="50" />
+        <span>100</span>
+      </div>
+      <div class="scoreOut center">Score B: <span id="scoreRightVal">50</span></div>
+    </div>
+  </div>
+
+  <div class="navRow">
+    <button id="nextBtn" class="btn">Next</button>
+  </div>
+
+  <p id="taskMsg" class="muted"></p>
+</div>
+
     </section>
 
     <section id="done" class="card hidden">
