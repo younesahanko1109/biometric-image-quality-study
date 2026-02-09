@@ -4,7 +4,6 @@ import os
 import json
 import datetime
 import secrets
-from typing import Optional
 
 from flask import Flask, request, jsonify, render_template, url_for
 from flask_cors import CORS
@@ -24,7 +23,6 @@ app = Flask(
 )
 CORS(app)  # OK for dev; for production, restrict origins
 
-
 # Optional local file saving (useful for local dev). On Render this storage is ephemeral.
 RESULT_DIR = os.path.join(BASE_DIR, "results")
 os.makedirs(RESULT_DIR, exist_ok=True)
@@ -36,6 +34,7 @@ os.makedirs(RESULT_DIR, exist_ok=True)
 def _get_env_str(name: str) -> str:
     val = os.environ.get(name)
     return val.strip() if isinstance(val, str) else ""
+
 
 SUPABASE_URL = _get_env_str("SUPABASE_URL")
 SUPABASE_SERVICE_ROLE_KEY = _get_env_str("SUPABASE_SERVICE_ROLE_KEY")  # <-- matches Render
@@ -88,29 +87,29 @@ def file_exists_in_static(relpath: str) -> bool:
 def index():
     return render_template("index.html")
 
+
 @app.get("/health")
 def health():
-    return jsonify({
-        "ok": True,
-        "base_dir": BASE_DIR,
-        "static_folder": app.static_folder,
-        "templates_folder": app.template_folder,
-        "results_folder": RESULT_DIR,
-
-        # Supabase diagnostics (SAFE – no secrets exposed)
-        "supabase_configured": bool(supabase),
-        "supabase_init_error": supabase_init_error,
-
-        # Environment sanity checks
-        "supabase_url_prefix_ok": SUPABASE_URL.startswith("https://") if SUPABASE_URL else False,
-        "supabase_url_present": bool(SUPABASE_URL),
-        "supabase_key_present": bool(SUPABASE_SERVICE_ROLE_KEY),
-        "supabase_key_prefix": (
-            SUPABASE_SERVICE_ROLE_KEY[:10] + "..."
-            if SUPABASE_SERVICE_ROLE_KEY else None
-        ),
-        "supabase_key_length": len(SUPABASE_SERVICE_ROLE_KEY) if SUPABASE_SERVICE_ROLE_KEY else 0,
-    })
+    return jsonify(
+        {
+            "ok": True,
+            "base_dir": BASE_DIR,
+            "static_folder": app.static_folder,
+            "templates_folder": app.template_folder,
+            "results_folder": RESULT_DIR,
+            # Supabase diagnostics (SAFE – no secrets exposed)
+            "supabase_configured": bool(supabase),
+            "supabase_init_error": supabase_init_error,
+            # Environment sanity checks
+            "supabase_url_prefix_ok": SUPABASE_URL.startswith("https://") if SUPABASE_URL else False,
+            "supabase_url_present": bool(SUPABASE_URL),
+            "supabase_key_present": bool(SUPABASE_SERVICE_ROLE_KEY),
+            "supabase_key_prefix": (
+                SUPABASE_SERVICE_ROLE_KEY[:10] + "..." if SUPABASE_SERVICE_ROLE_KEY else None
+            ),
+            "supabase_key_length": len(SUPABASE_SERVICE_ROLE_KEY) if SUPABASE_SERVICE_ROLE_KEY else 0,
+        }
+    )
 
 
 @app.get("/config")
@@ -127,20 +126,24 @@ def config():
         if not file_exists_in_static(c):
             missing.append(c)
 
-        pairs_out.append({
-            "pair_id": p["pair_id"],
-            "original": url_for("static", filename=o),
-            "compressed": url_for("static", filename=c),
-            "compression_type": p.get("compression_type", ""),
-        })
+        pairs_out.append(
+            {
+                "pair_id": p["pair_id"],
+                "original": url_for("static", filename=o),
+                "compressed": url_for("static", filename=c),
+                "compression_type": p.get("compression_type", ""),
+            }
+        )
 
-    return jsonify({
-        "study_id": "dscqs_demo_v1",
-        "pairs": pairs_out,
-        "scale": {"min": 0, "max": 100, "default": 50},
-        "time_limit_minutes_hint": 15,
-        "missing_static_files": missing,
-    })
+    return jsonify(
+        {
+            "study_id": "dscqs_demo_v1",
+            "pairs": pairs_out,
+            "scale": {"min": 0, "max": 100, "default": 50},
+            "time_limit_minutes_hint": 15,
+            "missing_static_files": missing,
+        }
+    )
 
 
 @app.post("/submit")
@@ -163,11 +166,13 @@ def submit():
     # Save to Supabase
     # ----------------------------
     if supabase is None:
-        return jsonify({
-            "ok": False,
-            "error": "Supabase not configured/failed to init.",
-            "details": supabase_init_error,
-        }), 500
+        return jsonify(
+            {
+                "ok": False,
+                "error": "Supabase not configured/failed to init.",
+                "details": supabase_init_error,
+            }
+        ), 500
 
     participant_row = {
         "study_id": study_id,
@@ -198,31 +203,36 @@ def submit():
             return jsonify({"ok": False, "error": "Failed to upsert participant"}), 500
         participant_pk = sel.data[0]["id"]
 
-response_rows = []
-for r in responses:
-    response_rows.append({
-        "participant_pk": participant_pk,
-        "pair_id": r.get("pair_id"),
-        "compression_type": r.get("compression_type"),
-
-        "left_score_0_100": r.get("left_score_0_100"),
-        "right_score_0_100": r.get("right_score_0_100"),
-
-        "left_kind": r.get("left_kind"),
-        "right_kind": r.get("right_kind"),
-
-        "left_image": r.get("left_image"),
-        "right_image": r.get("right_image"),
-
-        "duration_ms": r.get("duration_ms"),
-    })
-
-
+    # Build response rows (insert once, after loop)
+    response_rows = []
+    for r in responses:
+        response_rows.append(
+            {
+                "participant_pk": participant_pk,
+                "pair_id": r.get("pair_id"),
+                "compression_type": r.get("compression_type"),
+                "left_score_0_100": r.get("left_score_0_100"),
+                "right_score_0_100": r.get("right_score_0_100"),
+                "left_kind": r.get("left_kind"),
+                "right_kind": r.get("right_kind"),
+                "left_image": r.get("left_image"),
+                "right_image": r.get("right_image"),
+                "duration_ms": r.get("duration_ms"),
+            }
+        )
 
     try:
         supabase.table("responses").insert(response_rows).execute()
     except Exception as e:
-        return jsonify({"ok": False, "error": f"Failed to insert responses: {type(e).__name__}: {e}"}), 500
+        return (
+            jsonify(
+                {
+                    "ok": False,
+                    "error": f"Failed to insert responses: {type(e).__name__}: {e}",
+                }
+            ),
+            500,
+        )
 
     # ----------------------------
     # Optional local saving (turn off on Render with SAVE_LOCAL_RESULTS=0)
@@ -239,11 +249,7 @@ for r in responses:
         except Exception:
             saved_as = None
 
-    return jsonify({
-        "ok": True,
-        "participant_pk": participant_pk,
-        "saved_as": saved_as,
-    })
+    return jsonify({"ok": True, "participant_pk": participant_pk, "saved_as": saved_as})
 
 
 # ----------------------------
