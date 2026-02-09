@@ -73,6 +73,25 @@ STUDY_PAIRS = [
         "compressed_file": "images/demo/demo2_c.png",
         "compression_type": "demo_codec_a",
     },
+    {
+        "pair_id": "demo_3",
+        "original_file": "images/demo/demo3_o.png",
+        "compressed_file": "images/demo/demo3_c.png",
+        "compression_type": "demo_codec_a",
+    },
+    {
+        "pair_id": "demo_4",
+        "original_file": "images/demo/demo4_o.png",
+        "compressed_file": "images/demo/demo4_c.png",
+        "compression_type": "demo_codec_a",
+    },
+    {
+        "pair_id": "demo_5",
+        "original_file": "images/demo/demo5_o.png",
+        "compressed_file": "images/demo/demo5_c.png",
+        "compression_type": "demo_codec_a",
+    },
+    
 ]
 
 
