@@ -198,19 +198,26 @@ def submit():
             return jsonify({"ok": False, "error": "Failed to upsert participant"}), 500
         participant_pk = sel.data[0]["id"]
 
-    response_rows = []
-    for r in responses:
-        response_rows.append({
-            "participant_pk": participant_pk,
-            "pair_id": r.get("pair_id"),
-            "compression_type": r.get("compression_type"),
-            "left_score_0_100": r.get("left_score_0_100"),
-"right_score_0_100": r.get("right_score_0_100"),
+response_rows = []
+for r in responses:
+    response_rows.append({
+        "participant_pk": participant_pk,
+        "pair_id": r.get("pair_id"),
+        "compression_type": r.get("compression_type"),
 
-            "left_kind": r.get("left_kind"),
-            "right_kind": r.get("right_kind"),
-            "duration_ms": r.get("duration_ms"),
-        })
+        "left_score_0_100": r.get("left_score_0_100"),
+        "right_score_0_100": r.get("right_score_0_100"),
+
+        "left_kind": r.get("left_kind"),
+        "right_kind": r.get("right_kind"),
+
+        "left_image": r.get("left_image"),
+        "right_image": r.get("right_image"),
+
+        "duration_ms": r.get("duration_ms"),
+    })
+
+
 
     try:
         supabase.table("responses").insert(response_rows).execute()

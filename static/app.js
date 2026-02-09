@@ -139,15 +139,18 @@ responses.push({
   pair_id: current.pair_id,
   compression_type: current.compression_type,
 
-  // DSCQS: two independent quality ratings
   left_score_0_100: Number(scoreLeft.value),
   right_score_0_100: Number(scoreRight.value),
 
-  // store mapping for analysis
   left_kind: current.left_kind,
   right_kind: current.right_kind,
+
+  left_image: current.left_url,
+  right_image: current.right_url,
+
   duration_ms
 });
+
 
 
   idx += 1;
