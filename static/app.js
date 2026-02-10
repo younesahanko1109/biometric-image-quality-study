@@ -29,10 +29,10 @@ const scoreRight = el("scoreRight");
 const scoreRightVal = el("scoreRightVal");
 
 const nextBtn = el("nextBtn");
+const backBtn = el("backBtn");
 const taskMsg = el("taskMsg");
 
 const participant_id = (() => {
-  // pseudonymous, stable per browser
   const key = "dscqs_pid";
   let pid = localStorage.getItem(key);
   if (!pid) {
@@ -44,10 +44,10 @@ const participant_id = (() => {
 
 let idx = 0;
 let responses = [];
-let current = null; // current pair config with left/right assignment
+let current = null;
 let pairStartMs = 0;
 
-// Slider validation state (must touch both before Next)
+// validation flags
 let leftTouched = false;
 let rightTouched = false;
 
@@ -78,42 +78,59 @@ function showPair(i) {
   taskMsg.textContent = "";
   const pair = CONFIG.pairs[i];
 
-  const [left, right] = shuffleTwo(
-    { kind: "original", url: pair.original },
-    { kind: "compressed", url: pair.compressed }
-  );
+  // If we already visited this pair, reuse stored state
+  if (responses[i]) {
+    current = responses[i];
 
-  current = {
-    pair_id: pair.pair_id,
-    compression_type: pair.compression_type,
-    left_kind: left.kind,
-    right_kind: right.kind,
-    left_url: left.url,
-    right_url: right.url
-  };
+    imgLeft.src = current.left_image;
+    imgRight.src = current.right_image;
 
-  imgLeft.src = left.url;
-  imgRight.src = right.url;
+    scoreLeft.value = current.left_score_0_100;
+    scoreLeftVal.textContent = scoreLeft.value;
 
-  // We do NOT label which is original/compressed for participants
+    scoreRight.value = current.right_score_0_100;
+    scoreRightVal.textContent = scoreRight.value;
+
+    leftTouched = true;
+    rightTouched = true;
+  } else {
+    const [left, right] = shuffleTwo(
+      { kind: "original", url: pair.original },
+      { kind: "compressed", url: pair.compressed }
+    );
+
+    current = {
+      pair_id: pair.pair_id,
+      compression_type: pair.compression_type,
+      left_kind: left.kind,
+      right_kind: right.kind,
+      left_image: left.url,
+      right_image: right.url,
+      left_score_0_100: CONFIG.scale.default,
+      right_score_0_100: CONFIG.scale.default
+    };
+
+    imgLeft.src = left.url;
+    imgRight.src = right.url;
+
+    scoreLeft.value = CONFIG.scale.default;
+    scoreLeftVal.textContent = scoreLeft.value;
+
+    scoreRight.value = CONFIG.scale.default;
+    scoreRightVal.textContent = scoreRight.value;
+
+    leftTouched = false;
+    rightTouched = false;
+  }
+
   capLeft.textContent = "Image A";
   capRight.textContent = "Image B";
 
   progressOut.textContent = `Pair ${i + 1} / ${CONFIG.pairs.length}`;
-
-  // Reset sliders
-  scoreLeft.value = CONFIG.scale.default;
-  scoreLeftVal.textContent = scoreLeft.value;
-
-  scoreRight.value = CONFIG.scale.default;
-  scoreRightVal.textContent = scoreRight.value;
-
-  // Reset validation flags for this round
-  leftTouched = false;
-  rightTouched = false;
-  updateNextEnabled(); // disables Next until both sliders are touched
-
   pairStartMs = Date.now();
+
+  backBtn.disabled = (i === 0);
+  updateNextEnabled();
 }
 
 scoreLeft.addEventListener("input", () => {
@@ -128,8 +145,7 @@ scoreRight.addEventListener("input", () => {
   updateNextEnabled();
 });
 
-startBtn.addEventListener("click", async () => {
-  introMsg.textContent = "";
+startBtn.addEventListener("click", () => {
   if (!consent.checked) {
     introMsg.textContent = "Please check the consent box to continue.";
     return;
@@ -137,41 +153,29 @@ startBtn.addEventListener("click", async () => {
 
   idx = 0;
   responses = [];
-
   pidOut.textContent = participant_id;
 
   intro.classList.add("hidden");
   task.classList.remove("hidden");
 
   showPair(idx);
-  updateNextEnabled();
 });
 
-nextBtn.addEventListener("click", async () => {
-  // Extra guard (in case something enables the button unexpectedly)
+nextBtn.addEventListener("click", () => {
   if (!leftTouched || !rightTouched) {
     taskMsg.textContent = "Please adjust both sliders before continuing.";
     return;
   }
 
-  // Record response for current pair
   const duration_ms = Date.now() - pairStartMs;
 
-  responses.push({
-    pair_id: current.pair_id,
-    compression_type: current.compression_type,
-
+  // save/update response
+  responses[idx] = {
+    ...current,
     left_score_0_100: Number(scoreLeft.value),
     right_score_0_100: Number(scoreRight.value),
-
-    left_kind: current.left_kind,
-    right_kind: current.right_kind,
-
-    left_image: current.left_url,
-    right_image: current.right_url,
-
     duration_ms
-  });
+  };
 
   idx += 1;
 
@@ -180,8 +184,19 @@ nextBtn.addEventListener("click", async () => {
     return;
   }
 
-  // Submit
+  submitSurvey();
+});
+
+backBtn.addEventListener("click", () => {
+  if (idx > 0) {
+    idx -= 1;
+    showPair(idx);
+  }
+});
+
+async function submitSurvey() {
   nextBtn.disabled = true;
+  backBtn.disabled = true;
   taskMsg.textContent = "Submitting…";
 
   const payload = {
@@ -210,30 +225,14 @@ nextBtn.addEventListener("click", async () => {
   if (!out.ok) {
     taskMsg.textContent = `Error: ${out.error || "submit failed"}`;
     nextBtn.disabled = false;
-    // keep button disabled until sliders touched (end of survey doesn't matter, but safe)
-    updateNextEnabled();
+    backBtn.disabled = false;
     return;
   }
 
-  // ✅ Create a downloadable JSON file for the participant
-  const safeTs = new Date().toISOString().replaceAll(":", "-");
-  const filename = `${participant_id}_${safeTs}.json`;
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-
   task.classList.add("hidden");
   done.classList.remove("hidden");
-});
+}
 
-loadConfig().catch((e) => {
-  console.error(e);
+loadConfig().catch(() => {
   introMsg.textContent = "Failed to load configuration.";
 });

@@ -22,7 +22,17 @@ figcaption { text-align: center; margin-top: 8px; font-size: 14px; color: #444; 
 .rating { margin-top: 14px; }
 .sliderRow { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; gap: 10px; margin: 10px 0; }
 .scoreOut { font-weight: 700; margin: 6px 0 10px; }
-.navRow { display: flex; justify-content: flex-end; }
+.navRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.btn.secondary {
+  background: #e5e7eb;
+  color: #111;
+}
+
 
 .twoRatings {
   display: grid;
