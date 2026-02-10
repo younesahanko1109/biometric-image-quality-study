@@ -131,6 +131,11 @@ def health():
     )
 
 
+@app.get("/privacy")
+def privacy():
+    return render_template("privacy.html")
+
+
 @app.get("/config")
 def config():
     pairs_out = []

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Privacy Policy</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <style>
+    .page { max-width: 900px; margin: 0 auto; padding: 24px; }
+    .page h1 { margin-top: 0; }
+    .page ul { line-height: 1.6; }
+    .muted { opacity: 0.8; }
+    .box { border: 1px solid #eee; border-radius: 12px; padding: 14px; background: #fafafa; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <h1>Privacy Policy</h1>
+    <p class="muted">
+      This page explains what data is collected in this survey, why it is collected, and how you can request deletion.
+    </p>
+
+    <div class="box">
+      <h2>What this study is</h2>
+      <p>
+        This is a research survey for IMT4126 (Biometrics) using a DSCQS-style subjective image quality assessment.
+        Participants are shown pairs of images and rate the visual quality of each image.
+      </p>
+
+      <h2>What data we collect</h2>
+      <ul>
+        <li><b>Pseudonymous Participant ID</b> (random ID stored in your browser; not your name)</li>
+        <li><b>Survey responses</b>: per image pair, the two quality scores (0–100) and timing information</li>
+        <li><b>Technical metadata</b>: browser user agent and viewport size (window width/height)</li>
+        <li><b>Optional demographics</b> (if you choose to provide them): age range, gender, background</li>
+      </ul>
+
+      <h2>What we do NOT collect</h2>
+      <ul>
+        <li>Name, email address, phone number</li>
+        <li>Precise location</li>
+        <li>Any biometric data of you (the images shown come from a research dataset)</li>
+      </ul>
+
+      <h2>Purpose of processing</h2>
+      <p>
+        The data is collected for research and educational purposes: to evaluate subjective perceived image quality
+        under different compression methods and to report aggregated findings.
+      </p>
+
+      <h2>Legal basis</h2>
+      <p>
+        Participation is voluntary and based on your consent. You can stop at any time by closing the survey.
+      </p>
+
+      <h2>Data retention</h2>
+      <p>
+        Data is stored only as long as needed for the course project and related research reporting.
+        Results may be presented in aggregated form.
+      </p>
+
+      <h2>Right to deletion (GDPR Art. 17)</h2>
+      <p>
+        You can request deletion of your survey data at any time by emailing the research team and providing your
+        <b>Participant ID</b> shown in the survey.
+      </p>
+
+      <h2>Contact</h2>
+      <p>
+        To request deletion or ask questions, contact: <b>[ADD YOUR CONTACT EMAIL HERE]</b><br/>
+        Please include your <b>Participant ID</b> (e.g., <code>p_ab12cd34</code>).
+      </p>
+
+      <h2>Dataset notice</h2>
+      <p>
+        The images shown originate from a research dataset. Participants should not record, save, or redistribute the images.
+      </p>
+    </div>
+
+    <p style="margin-top:16px;">
+      <a href="/" class="btn">Back to survey</a>
+    </p>
+  </div>
+</body>
+</html>
