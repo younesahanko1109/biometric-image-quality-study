@@ -47,6 +47,14 @@ let responses = [];
 let current = null; // current pair config with left/right assignment
 let pairStartMs = 0;
 
+// Slider validation state (must touch both before Next)
+let leftTouched = false;
+let rightTouched = false;
+
+function updateNextEnabled() {
+  nextBtn.disabled = !(leftTouched && rightTouched);
+}
+
 function shuffleTwo(a, b) {
   return Math.random() < 0.5 ? [a, b] : [b, a];
 }
@@ -54,21 +62,22 @@ function shuffleTwo(a, b) {
 async function loadConfig() {
   const r = await fetch("/config");
   CONFIG = await r.json();
-scoreLeft.min = CONFIG.scale.min;
-scoreLeft.max = CONFIG.scale.max;
-scoreLeft.value = CONFIG.scale.default;
-scoreLeftVal.textContent = scoreLeft.value;
 
-scoreRight.min = CONFIG.scale.min;
-scoreRight.max = CONFIG.scale.max;
-scoreRight.value = CONFIG.scale.default;
-scoreRightVal.textContent = scoreRight.value;
+  scoreLeft.min = CONFIG.scale.min;
+  scoreLeft.max = CONFIG.scale.max;
+  scoreLeft.value = CONFIG.scale.default;
+  scoreLeftVal.textContent = scoreLeft.value;
 
+  scoreRight.min = CONFIG.scale.min;
+  scoreRight.max = CONFIG.scale.max;
+  scoreRight.value = CONFIG.scale.default;
+  scoreRightVal.textContent = scoreRight.value;
 }
 
 function showPair(i) {
   taskMsg.textContent = "";
   const pair = CONFIG.pairs[i];
+
   const [left, right] = shuffleTwo(
     { kind: "original", url: pair.original },
     { kind: "compressed", url: pair.compressed }
@@ -87,29 +96,37 @@ function showPair(i) {
   imgRight.src = right.url;
 
   // We do NOT label which is original/compressed for participants
-  // (captions can be generic)
   capLeft.textContent = "Image A";
   capRight.textContent = "Image B";
 
   progressOut.textContent = `Pair ${i + 1} / ${CONFIG.pairs.length}`;
-scoreLeft.value = CONFIG.scale.default;
-scoreLeftVal.textContent = scoreLeft.value;
 
-scoreRight.value = CONFIG.scale.default;
-scoreRightVal.textContent = scoreRight.value;
+  // Reset sliders
+  scoreLeft.value = CONFIG.scale.default;
+  scoreLeftVal.textContent = scoreLeft.value;
 
+  scoreRight.value = CONFIG.scale.default;
+  scoreRightVal.textContent = scoreRight.value;
+
+  // Reset validation flags for this round
+  leftTouched = false;
+  rightTouched = false;
+  updateNextEnabled(); // disables Next until both sliders are touched
 
   pairStartMs = Date.now();
 }
 
 scoreLeft.addEventListener("input", () => {
   scoreLeftVal.textContent = scoreLeft.value;
+  leftTouched = true;
+  updateNextEnabled();
 });
 
 scoreRight.addEventListener("input", () => {
   scoreRightVal.textContent = scoreRight.value;
+  rightTouched = true;
+  updateNextEnabled();
 });
-
 
 startBtn.addEventListener("click", async () => {
   introMsg.textContent = "";
@@ -127,31 +144,34 @@ startBtn.addEventListener("click", async () => {
   task.classList.remove("hidden");
 
   showPair(idx);
+  updateNextEnabled();
 });
 
 nextBtn.addEventListener("click", async () => {
+  // Extra guard (in case something enables the button unexpectedly)
+  if (!leftTouched || !rightTouched) {
+    taskMsg.textContent = "Please adjust both sliders before continuing.";
+    return;
+  }
+
   // Record response for current pair
   const duration_ms = Date.now() - pairStartMs;
 
-  // DSCQS rating target: compressed vs original
-  // We store which side was compressed to interpret later.
-responses.push({
-  pair_id: current.pair_id,
-  compression_type: current.compression_type,
+  responses.push({
+    pair_id: current.pair_id,
+    compression_type: current.compression_type,
 
-  left_score_0_100: Number(scoreLeft.value),
-  right_score_0_100: Number(scoreRight.value),
+    left_score_0_100: Number(scoreLeft.value),
+    right_score_0_100: Number(scoreRight.value),
 
-  left_kind: current.left_kind,
-  right_kind: current.right_kind,
+    left_kind: current.left_kind,
+    right_kind: current.right_kind,
 
-  left_image: current.left_url,
-  right_image: current.right_url,
+    left_image: current.left_url,
+    right_image: current.right_url,
 
-  duration_ms
-});
-
-
+    duration_ms
+  });
 
   idx += 1;
 
@@ -186,30 +206,31 @@ responses.push({
     body: JSON.stringify(payload)
   });
 
-const out = await r.json();
-if (!out.ok) {
-  taskMsg.textContent = `Error: ${out.error || "submit failed"}`;
-  nextBtn.disabled = false;
-  return;
-}
+  const out = await r.json();
+  if (!out.ok) {
+    taskMsg.textContent = `Error: ${out.error || "submit failed"}`;
+    nextBtn.disabled = false;
+    // keep button disabled until sliders touched (end of survey doesn't matter, but safe)
+    updateNextEnabled();
+    return;
+  }
 
-// ✅ Create a downloadable JSON file for the participant
-const safeTs = new Date().toISOString().replaceAll(":", "-");
-const filename = `${participant_id}_${safeTs}.json`;
-const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-const url = URL.createObjectURL(blob);
+  // ✅ Create a downloadable JSON file for the participant
+  const safeTs = new Date().toISOString().replaceAll(":", "-");
+  const filename = `${participant_id}_${safeTs}.json`;
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
 
-const a = document.createElement("a");
-a.href = url;
-a.download = filename;
-document.body.appendChild(a);
-a.click();
-a.remove();
-URL.revokeObjectURL(url);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 
-task.classList.add("hidden");
-done.classList.remove("hidden");
-
+  task.classList.add("hidden");
+  done.classList.remove("hidden");
 });
 
 loadConfig().catch((e) => {
