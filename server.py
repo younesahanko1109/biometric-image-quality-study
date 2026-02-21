@@ -4,6 +4,7 @@ import os
 import json
 import datetime
 import secrets
+from typing import List, Dict, Any, Set
 
 from flask import Flask, request, jsonify, render_template, url_for
 from flask_cors import CORS
@@ -37,7 +38,7 @@ def _get_env_str(name: str) -> str:
 
 
 SUPABASE_URL = _get_env_str("SUPABASE_URL")
-SUPABASE_SERVICE_ROLE_KEY = _get_env_str("SUPABASE_SERVICE_ROLE_KEY")  # <-- matches Render
+SUPABASE_SERVICE_ROLE_KEY = _get_env_str("SUPABASE_SERVICE_ROLE_KEY")  # Render var name
 
 supabase: Client | None = None
 supabase_init_error: str | None = None
@@ -60,43 +61,113 @@ else:
 # ----------------------------
 # Study configuration
 # ----------------------------
-STUDY_PAIRS = [
-    {
-        "pair_id": "demo_1",
-        "original_file": "images/demo/demo1_o.png",
-        "compressed_file": "images/demo/demo1_c.png",
-        "compression_type": "demo_codec_a",
-    },
-    {
-        "pair_id": "demo_2",
-        "original_file": "images/demo/demo2_o.png",
-        "compressed_file": "images/demo/demo2_c.png",
-        "compression_type": "demo_codec_a",
-    },
-    {
-        "pair_id": "demo_3",
-        "original_file": "images/demo/demo3_o.png",
-        "compressed_file": "images/demo/demo3_c.png",
-        "compression_type": "demo_codec_a",
-    },
-    {
-        "pair_id": "demo_4",
-        "original_file": "images/demo/demo4_o.png",
-        "compressed_file": "images/demo/demo4_c.png",
-        "compression_type": "demo_codec_a",
-    },
-    {
-        "pair_id": "demo_5",
-        "original_file": "images/demo/demo5_o.png",
-        "compressed_file": "images/demo/demo5_c.png",
-        "compression_type": "demo_codec_a",
-    },
-    
-]
+# You said you moved/flattened the dataset here:
+# C:\biometrics_survey\dscqs-survey\static\images\dataset
+#
+# So the static-relative dataset root is:
+DATASET_ROOT = "images/dataset"
+
+COLOR_ORIG_DIR = "Color-Uncompressed"
+COLOR_CODECS = ["Color-JPEG-AI", "Color-JPEG-XL", "Color-AVIF"]
+
+# Only these IDs are kept
+INCLUDED_IDS = ["0002", "0003", "0005", "0006", "0013", "0019", "0020"]
+
+# How many base images to pick per ID for now.
+# If you set this to 1 -> each ID contributes 3 rounds (one per codec).
+BASE_IMAGES_PER_ID = 1
 
 
-def file_exists_in_static(relpath: str) -> bool:
+def _static_path_exists(relpath: str) -> bool:
     return os.path.exists(os.path.join(app.static_folder, relpath))
+
+
+def _list_files(rel_dir: str) -> List[str]:
+    """List files inside a static-relative folder, return filenames only (not full paths)."""
+    abs_dir = os.path.join(app.static_folder, rel_dir)
+    if not os.path.isdir(abs_dir):
+        return []
+    out = []
+    for name in os.listdir(abs_dir):
+        # Only keep png files (dataset appears to be PNG)
+        if name.lower().endswith(".png") and os.path.isfile(os.path.join(abs_dir, name)):
+            out.append(name)
+    out.sort()
+    return out
+
+
+def build_study_pairs() -> tuple[list[dict[str, Any]], list[str]]:
+    """
+    Build DSCQS pairs automatically:
+      - For each included ID
+      - Pick N base filenames that exist in ALL folders:
+          Color-Uncompressed/<ID>/<file>
+          Color-JPEG-AI/<ID>/<file>
+          Color-JPEG-XL/<ID>/<file>
+          Color-AVIF/<ID>/<file>
+      - For each base filename, create 3 pairs (original vs each codec).
+    Returns: (pairs, missing_paths)
+    """
+    pairs: list[dict[str, Any]] = []
+    missing: list[str] = []
+
+    # Validate root folders exist
+    required_top = [COLOR_ORIG_DIR] + COLOR_CODECS
+    for top in required_top:
+        p = f"{DATASET_ROOT}/{top}"
+        if not _static_path_exists(p):
+            missing.append(p)
+
+    for id_ in INCLUDED_IDS:
+        orig_dir = f"{DATASET_ROOT}/{COLOR_ORIG_DIR}/{id_}"
+        codec_dirs = [f"{DATASET_ROOT}/{c}/{id_}" for c in COLOR_CODECS]
+
+        if not _static_path_exists(orig_dir):
+            missing.append(orig_dir)
+            continue
+        for d in codec_dirs:
+            if not _static_path_exists(d):
+                missing.append(d)
+
+        orig_files = set(_list_files(orig_dir))
+        if not orig_files:
+            # Folder exists but empty or no pngs
+            continue
+
+        common: Set[str] = set(orig_files)
+        for d in codec_dirs:
+            common &= set(_list_files(d))
+
+        common_list = sorted(common)
+        if not common_list:
+            # No matching filenames across all codecs for this ID
+            continue
+
+        # Pick first N base images deterministically
+        chosen = common_list[:BASE_IMAGES_PER_ID]
+
+        for base_file in chosen:
+            original_rel = f"{DATASET_ROOT}/{COLOR_ORIG_DIR}/{id_}/{base_file}"
+            # Create one pair per codec
+            for codec in COLOR_CODECS:
+                compressed_rel = f"{DATASET_ROOT}/{codec}/{id_}/{base_file}"
+                pair_id = f"{id_}_{base_file}_vs_{codec.replace('Color-', '').lower()}"
+                pairs.append(
+                    {
+                        "pair_id": pair_id,
+                        "original_file": original_rel,
+                        "compressed_file": compressed_rel,
+                        "compression_type": codec.replace("Color-", ""),  # "JPEG-AI", "JPEG-XL", "AVIF"
+                        "subject_id": id_,
+                        "base_file": base_file,
+                    }
+                )
+
+    return pairs, missing
+
+
+# Build pairs once at startup (deterministic)
+STUDY_PAIRS, DATASET_MISSING = build_study_pairs()
 
 
 # ----------------------------
@@ -107,6 +178,11 @@ def index():
     return render_template("index.html")
 
 
+@app.get("/privacy")
+def privacy():
+    return render_template("privacy.html")
+
+
 @app.get("/health")
 def health():
     return jsonify(
@@ -114,41 +190,31 @@ def health():
             "ok": True,
             "base_dir": BASE_DIR,
             "static_folder": app.static_folder,
-            "templates_folder": app.template_folder,
             "results_folder": RESULT_DIR,
-            # Supabase diagnostics (SAFE – no secrets exposed)
             "supabase_configured": bool(supabase),
             "supabase_init_error": supabase_init_error,
-            # Environment sanity checks
-            "supabase_url_prefix_ok": SUPABASE_URL.startswith("https://") if SUPABASE_URL else False,
-            "supabase_url_present": bool(SUPABASE_URL),
-            "supabase_key_present": bool(SUPABASE_SERVICE_ROLE_KEY),
-            "supabase_key_prefix": (
-                SUPABASE_SERVICE_ROLE_KEY[:10] + "..." if SUPABASE_SERVICE_ROLE_KEY else None
-            ),
-            "supabase_key_length": len(SUPABASE_SERVICE_ROLE_KEY) if SUPABASE_SERVICE_ROLE_KEY else 0,
+            "dataset_root": DATASET_ROOT,
+            "included_ids": INCLUDED_IDS,
+            "base_images_per_id": BASE_IMAGES_PER_ID,
+            "pairs_count": len(STUDY_PAIRS),
+            "dataset_missing_paths": DATASET_MISSING,
         }
     )
-
-
-@app.get("/privacy")
-def privacy():
-    return render_template("privacy.html")
 
 
 @app.get("/config")
 def config():
     pairs_out = []
-    missing = []
+    missing_files = list(DATASET_MISSING)
 
     for p in STUDY_PAIRS:
         o = p["original_file"]
         c = p["compressed_file"]
 
-        if not file_exists_in_static(o):
-            missing.append(o)
-        if not file_exists_in_static(c):
-            missing.append(c)
+        if not _static_path_exists(o):
+            missing_files.append(o)
+        if not _static_path_exists(c):
+            missing_files.append(c)
 
         pairs_out.append(
             {
@@ -156,16 +222,18 @@ def config():
                 "original": url_for("static", filename=o),
                 "compressed": url_for("static", filename=c),
                 "compression_type": p.get("compression_type", ""),
+                "subject_id": p.get("subject_id", ""),
+                "base_file": p.get("base_file", ""),
             }
         )
 
     return jsonify(
         {
-            "study_id": "dscqs_demo_v1",
+            "study_id": "dscqs_sfc_v1",
             "pairs": pairs_out,
             "scale": {"min": 0, "max": 100, "default": 50},
             "time_limit_minutes_hint": 15,
-            "missing_static_files": missing,
+            "missing_static_files": sorted(set(missing_files)),
         }
     )
 
@@ -190,13 +258,16 @@ def submit():
     # Save to Supabase
     # ----------------------------
     if supabase is None:
-        return jsonify(
-            {
-                "ok": False,
-                "error": "Supabase not configured/failed to init.",
-                "details": supabase_init_error,
-            }
-        ), 500
+        return (
+            jsonify(
+                {
+                    "ok": False,
+                    "error": "Supabase not configured/failed to init.",
+                    "details": supabase_init_error,
+                }
+            ),
+            500,
+        )
 
     participant_row = {
         "study_id": study_id,
@@ -209,8 +280,7 @@ def submit():
         "viewport_h": device.get("viewport_h"),
     }
 
-    # Insert participant. If you added a unique constraint (study_id, participant_id),
-    # this handles duplicates by selecting the existing row.
+    # Insert participant (fallback to select if unique constraint blocks)
     try:
         ins = supabase.table("participants").insert(participant_row).execute()
         participant_pk = ins.data[0]["id"]
@@ -227,7 +297,6 @@ def submit():
             return jsonify({"ok": False, "error": "Failed to upsert participant"}), 500
         participant_pk = sel.data[0]["id"]
 
-    # Build response rows (insert once, after loop)
     response_rows = []
     for r in responses:
         response_rows.append(
@@ -258,9 +327,7 @@ def submit():
             500,
         )
 
-    # ----------------------------
     # Optional local saving (turn off on Render with SAVE_LOCAL_RESULTS=0)
-    # ----------------------------
     save_local = os.environ.get("SAVE_LOCAL_RESULTS", "1") == "1"
     saved_as = None
     if save_local:
