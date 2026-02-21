@@ -71,7 +71,7 @@ COLOR_ORIG_DIR = "Color-Uncompressed"
 COLOR_CODECS = ["Color-JPEG-AI", "Color-JPEG-XL", "Color-AVIF"]
 
 # Only these IDs are kept
-INCLUDED_IDS = ["0002", "0003", "0005", "0006", "0013", "0019", "0020"]
+INCLUDED_IDS = ["00002", "00003", "00005", "00006", "00013", "00019", "00020"]
 
 # How many base images to pick per ID for now.
 # If you set this to 1 -> each ID contributes 3 rounds (one per codec).
