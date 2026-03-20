@@ -20,7 +20,7 @@ const progressOut = el("progress");
 const imgViewer = el("imgViewer");
 const currentLabel = el("currentLabel");
 const switchBtn = el("switchBtn");
-const timerLabel = el("timerLabel"); // ✅ NEW
+const timerLabel = el("timerLabel");
 
 const scoreLeft = el("scoreLeft");
 const scoreLeftVal = el("scoreLeftVal");
@@ -32,15 +32,12 @@ const nextBtn = el("nextBtn");
 const backBtn = el("backBtn");
 const taskMsg = el("taskMsg");
 
-const participant_id = (() => {
-  const key = "dscqs_pid";
-  let pid = localStorage.getItem(key);
-  if (!pid) {
-    pid = "p_" + Math.random().toString(36).slice(2, 10);
-    localStorage.setItem(key, pid);
-  }
-  return pid;
-})();
+// NEW: fresh participant id per survey run
+let participant_id = null;
+
+function generateParticipantId() {
+  return "p_" + Math.random().toString(36).slice(2, 10);
+}
 
 let idx = 0;
 let responses = [];
@@ -55,7 +52,7 @@ const MAX_SWITCHES = 3;
 
 // timer
 let timer = null;
-let countdownInterval = null; // ✅ NEW
+let countdownInterval = null;
 const VIEW_TIME_MS = 10000;
 
 // validation flags
@@ -86,29 +83,42 @@ async function loadConfig() {
 }
 
 function preloadImages(leftSrc, rightSrc) {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     let loaded = 0;
+    let failed = false;
 
     const img1 = new Image();
     const img2 = new Image();
 
     const checkDone = () => {
+      if (failed) return;
       loaded++;
       if (loaded === 2) resolve();
     };
 
+    const fail = () => {
+      if (failed) return;
+      failed = true;
+      reject(new Error("Failed to preload images"));
+    };
+
     img1.onload = checkDone;
     img2.onload = checkDone;
+    img1.onerror = fail;
+    img2.onerror = fail;
 
     img1.src = leftSrc;
     img2.src = rightSrc;
   });
 }
 
-// ✅ UPDATED TIMER WITH COUNTDOWN
-function startTimer() {
+function clearPairTimers() {
   clearTimeout(timer);
   clearInterval(countdownInterval);
+}
+
+function startTimer() {
+  clearPairTimers();
 
   let timeLeft = VIEW_TIME_MS / 1000;
   timerLabel.textContent = `Time left: ${timeLeft}s`;
@@ -117,9 +127,9 @@ function startTimer() {
 
   countdownInterval = setInterval(() => {
     timeLeft--;
-    timerLabel.textContent = `Time left: ${timeLeft}s`;
-
-    if (timeLeft <= 0) {
+    if (timeLeft > 0) {
+      timerLabel.textContent = `Time left: ${timeLeft}s`;
+    } else {
       clearInterval(countdownInterval);
     }
   }, 1000);
@@ -132,6 +142,8 @@ function startTimer() {
 }
 
 async function showPair(i) {
+  clearPairTimers();
+
   taskMsg.textContent = "";
   const pair = CONFIG.pairs[i];
 
@@ -175,12 +187,19 @@ async function showPair(i) {
 
   imgViewer.style.opacity = 0.3;
   currentLabel.textContent = "Loading images...";
+  timerLabel.textContent = "";
 
-  await preloadImages(current.left_image, current.right_image);
+  try {
+    await preloadImages(current.left_image, current.right_image);
+  } catch (err) {
+    taskMsg.textContent = "Failed to load images for this pair.";
+    switchBtn.disabled = true;
+    return;
+  }
 
   currentView = "A";
   switchCount = 0;
-  switchBtn.textContent = "Switch Image (3 left)";
+  switchBtn.textContent = `Switch Image (${MAX_SWITCHES} left)`;
   switchBtn.disabled = false;
 
   imgViewer.src = current.left_image;
@@ -193,7 +212,7 @@ async function showPair(i) {
   backBtn.disabled = (i === 0);
   updateNextEnabled();
 
-  startTimer(); // ✅ start countdown
+  startTimer();
 }
 
 switchBtn.addEventListener("click", () => {
@@ -233,12 +252,13 @@ scoreRight.addEventListener("input", () => {
   updateNextEnabled();
 });
 
-startBtn.addEventListener("click", () => {
+startBtn.addEventListener("click", async () => {
   if (!consent.checked) {
     introMsg.textContent = "Please check the consent box to continue.";
     return;
   }
 
+  participant_id = generateParticipantId();
   idx = 0;
   responses = [];
   pidOut.textContent = participant_id;
@@ -246,10 +266,10 @@ startBtn.addEventListener("click", () => {
   intro.classList.add("hidden");
   task.classList.remove("hidden");
 
-  showPair(idx);
+  await showPair(idx);
 });
 
-nextBtn.addEventListener("click", () => {
+nextBtn.addEventListener("click", async () => {
   if (!leftTouched || !rightTouched) {
     taskMsg.textContent = "Please adjust both sliders before continuing.";
     return;
@@ -267,23 +287,26 @@ nextBtn.addEventListener("click", () => {
   idx += 1;
 
   if (idx < CONFIG.pairs.length) {
-    showPair(idx);
+    await showPair(idx);
     return;
   }
 
-  submitSurvey();
+  await submitSurvey();
 });
 
-backBtn.addEventListener("click", () => {
+backBtn.addEventListener("click", async () => {
   if (idx > 0) {
     idx -= 1;
-    showPair(idx);
+    await showPair(idx);
   }
 });
 
 async function submitSurvey() {
+  clearPairTimers();
+
   nextBtn.disabled = true;
   backBtn.disabled = true;
+  switchBtn.disabled = true;
   taskMsg.textContent = "Submitting…";
 
   const payload = {
