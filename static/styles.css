@@ -2,7 +2,11 @@
 
 body { margin: 0; background: #f6f7fb; color: #111; }
 
-.container { max-width: 980px; margin: 0 auto; padding: 24px; }
+.container {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 24px;
+}
 
 h1 { margin: 0 0 16px; }
 
@@ -45,9 +49,9 @@ h1 { margin: 0 0 16px; }
 }
 
 .btn {
-  padding: 10px 14px;
+  padding: 12px 16px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 12px;
   cursor: pointer;
   background: #2d6cdf;
   color: white;
@@ -75,7 +79,7 @@ h1 { margin: 0 0 16px; }
 figure { margin: 0; }
 
 /* ================================
-   ✅ FIXED IMAGE DISPLAY (NO BIAS)
+   IMAGE DISPLAY
    ================================ */
 
 .singleImage {
@@ -88,12 +92,10 @@ figure { margin: 0; }
 .singleImage figure {
   width: 256px;
   height: 256px;
-  margin: 0;
   display: flex;
   justify-content: center;
   align-items: center;
-
-  background: #888; /* 🔥 neutral background to hide padding differences */
+  background: #888;
   border-radius: 12px;
   overflow: hidden;
 }
@@ -103,8 +105,7 @@ figure { margin: 0; }
   height: 100%;
   object-fit: contain;
   image-rendering: auto;
-
-  background: #888; /* 🔥 ensures uniform background */
+  background: #888;
 }
 
 /* ================================
@@ -147,3 +148,57 @@ figure { margin: 0; }
 }
 
 .center { text-align: center; }
+
+/* ================================
+   📱 MOBILE FIX (IMPORTANT)
+   ================================ */
+
+@media (max-width: 768px) {
+
+  .container {
+    padding: 12px;
+  }
+
+  .card {
+    padding: 14px;
+  }
+
+  h1 {
+    font-size: 22px;
+  }
+
+  /* stack ratings vertically */
+  .twoRatings {
+    grid-template-columns: 1fr;
+  }
+
+  /* smaller image */
+  .singleImage figure {
+    width: 200px;
+    height: 200px;
+  }
+
+  /* buttons easier to tap */
+  .btn {
+    width: 100%;
+    padding: 14px;
+  }
+
+  /* navigation buttons spacing */
+  .navRow {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .topbar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  /* sliders spacing */
+  .sliderRow {
+    grid-template-columns: 30px 1fr 30px;
+  }
+
+}
