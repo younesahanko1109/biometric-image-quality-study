@@ -75,7 +75,7 @@ h1 { margin: 0 0 16px; }
 figure { margin: 0; }
 
 /* ================================
-   ✅ DSCQS CORRECT IMAGE DISPLAY
+   ✅ FIXED IMAGE DISPLAY (NO BIAS)
    ================================ */
 
 .singleImage {
@@ -92,7 +92,8 @@ figure { margin: 0; }
   display: flex;
   justify-content: center;
   align-items: center;
-  background: #111;
+
+  background: #888; /* 🔥 neutral background to hide padding differences */
   border-radius: 12px;
   overflow: hidden;
 }
@@ -102,6 +103,8 @@ figure { margin: 0; }
   height: 100%;
   object-fit: contain;
   image-rendering: auto;
+
+  background: #888; /* 🔥 ensures uniform background */
 }
 
 /* ================================
