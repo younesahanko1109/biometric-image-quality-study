@@ -17,10 +17,10 @@ const background = el("background");
 const pidOut = el("pid");
 const progressOut = el("progress");
 
-const imgLeft = el("imgLeft");
-const imgRight = el("imgRight");
-const capLeft = el("capLeft");
-const capRight = el("capRight");
+const imgViewer = el("imgViewer");
+const currentLabel = el("currentLabel");
+const switchBtn = el("switchBtn");
+const timerLabel = el("timerLabel"); // ✅ NEW
 
 const scoreLeft = el("scoreLeft");
 const scoreLeftVal = el("scoreLeftVal");
@@ -46,6 +46,17 @@ let idx = 0;
 let responses = [];
 let current = null;
 let pairStartMs = 0;
+
+let currentView = "A";
+
+// switch control
+let switchCount = 0;
+const MAX_SWITCHES = 3;
+
+// timer
+let timer = null;
+let countdownInterval = null; // ✅ NEW
+const VIEW_TIME_MS = 10000;
 
 // validation flags
 let leftTouched = false;
@@ -74,16 +85,58 @@ async function loadConfig() {
   scoreRightVal.textContent = scoreRight.value;
 }
 
-function showPair(i) {
+function preloadImages(leftSrc, rightSrc) {
+  return new Promise((resolve) => {
+    let loaded = 0;
+
+    const img1 = new Image();
+    const img2 = new Image();
+
+    const checkDone = () => {
+      loaded++;
+      if (loaded === 2) resolve();
+    };
+
+    img1.onload = checkDone;
+    img2.onload = checkDone;
+
+    img1.src = leftSrc;
+    img2.src = rightSrc;
+  });
+}
+
+// ✅ UPDATED TIMER WITH COUNTDOWN
+function startTimer() {
+  clearTimeout(timer);
+  clearInterval(countdownInterval);
+
+  let timeLeft = VIEW_TIME_MS / 1000;
+  timerLabel.textContent = `Time left: ${timeLeft}s`;
+
+  switchBtn.disabled = false;
+
+  countdownInterval = setInterval(() => {
+    timeLeft--;
+    timerLabel.textContent = `Time left: ${timeLeft}s`;
+
+    if (timeLeft <= 0) {
+      clearInterval(countdownInterval);
+    }
+  }, 1000);
+
+  timer = setTimeout(() => {
+    switchBtn.disabled = true;
+    timerLabel.textContent = "Time is up";
+    currentLabel.textContent += " (Time over)";
+  }, VIEW_TIME_MS);
+}
+
+async function showPair(i) {
   taskMsg.textContent = "";
   const pair = CONFIG.pairs[i];
 
-  // If we already visited this pair, reuse stored state
   if (responses[i]) {
     current = responses[i];
-
-    imgLeft.src = current.left_image;
-    imgRight.src = current.right_image;
 
     scoreLeft.value = current.left_score_0_100;
     scoreLeftVal.textContent = scoreLeft.value;
@@ -110,9 +163,6 @@ function showPair(i) {
       right_score_0_100: CONFIG.scale.default
     };
 
-    imgLeft.src = left.url;
-    imgRight.src = right.url;
-
     scoreLeft.value = CONFIG.scale.default;
     scoreLeftVal.textContent = scoreLeft.value;
 
@@ -123,15 +173,53 @@ function showPair(i) {
     rightTouched = false;
   }
 
-  capLeft.textContent = "Image A";
-  capRight.textContent = "Image B";
+  imgViewer.style.opacity = 0.3;
+  currentLabel.textContent = "Loading images...";
+
+  await preloadImages(current.left_image, current.right_image);
+
+  currentView = "A";
+  switchCount = 0;
+  switchBtn.textContent = "Switch Image (3 left)";
+  switchBtn.disabled = false;
+
+  imgViewer.src = current.left_image;
+  imgViewer.style.opacity = 1;
+  currentLabel.textContent = "Viewing: Image A";
 
   progressOut.textContent = `Pair ${i + 1} / ${CONFIG.pairs.length}`;
   pairStartMs = Date.now();
 
   backBtn.disabled = (i === 0);
   updateNextEnabled();
+
+  startTimer(); // ✅ start countdown
 }
+
+switchBtn.addEventListener("click", () => {
+  if (switchCount >= MAX_SWITCHES || switchBtn.disabled) return;
+
+  switchCount++;
+
+  if (currentView === "A") {
+    currentView = "B";
+    imgViewer.src = current.right_image;
+    currentLabel.textContent = "Viewing: Image B";
+  } else {
+    currentView = "A";
+    imgViewer.src = current.left_image;
+    currentLabel.textContent = "Viewing: Image A";
+  }
+
+  const remaining = MAX_SWITCHES - switchCount;
+
+  if (remaining > 0) {
+    switchBtn.textContent = `Switch Image (${remaining} left)`;
+  } else {
+    switchBtn.textContent = "No switches left";
+    switchBtn.disabled = true;
+  }
+});
 
 scoreLeft.addEventListener("input", () => {
   scoreLeftVal.textContent = scoreLeft.value;
@@ -169,7 +257,6 @@ nextBtn.addEventListener("click", () => {
 
   const duration_ms = Date.now() - pairStartMs;
 
-  // save/update response
   responses[idx] = {
     ...current,
     left_score_0_100: Number(scoreLeft.value),

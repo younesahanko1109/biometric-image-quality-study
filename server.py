@@ -9,7 +9,11 @@ from typing import List, Dict, Any, Set
 from flask import Flask, request, jsonify, render_template, url_for
 from flask_cors import CORS
 
-from supabase import create_client, Client
+try:
+    from supabase import create_client, Client
+except ModuleNotFoundError:
+    create_client = None
+    Client = None
 
 
 # ----------------------------
@@ -36,27 +40,23 @@ def _get_env_str(name: str) -> str:
     val = os.environ.get(name)
     return val.strip() if isinstance(val, str) else ""
 
-
 SUPABASE_URL = _get_env_str("SUPABASE_URL")
-SUPABASE_SERVICE_ROLE_KEY = _get_env_str("SUPABASE_SERVICE_ROLE_KEY")  # Render var name
+SUPABASE_SERVICE_ROLE_KEY = _get_env_str("SUPABASE_SERVICE_ROLE_KEY")
 
 supabase: Client | None = None
 supabase_init_error: str | None = None
 
-if SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY:
+# Only try to init supabase if the library is available AND env vars exist
+if create_client is None:
+    supabase_init_error = "Supabase library not installed (local dev mode)."
+elif SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY:
     try:
         supabase = create_client(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
     except Exception as e:
         supabase = None
         supabase_init_error = f"{type(e).__name__}: {e}"
 else:
-    missing = []
-    if not SUPABASE_URL:
-        missing.append("SUPABASE_URL")
-    if not SUPABASE_SERVICE_ROLE_KEY:
-        missing.append("SUPABASE_SERVICE_ROLE_KEY")
-    supabase_init_error = f"Missing env var(s): {', '.join(missing)}"
-
+    supabase_init_error = "Supabase not configured (missing env vars)."
 
 # ----------------------------
 # Study configuration
@@ -254,21 +254,29 @@ def submit():
     ts = datetime.datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
     data["server_received_utc"] = ts
 
-    # ----------------------------
-    # Save to Supabase
-    # ----------------------------
+    # ---------------------------------------
+    # LOCAL MODE: If Supabase isn't available,
+    # save JSON to /results and return OK.
+    # ---------------------------------------
     if supabase is None:
-        return (
-            jsonify(
-                {
-                    "ok": False,
-                    "error": "Supabase not configured/failed to init.",
-                    "details": supabase_init_error,
-                }
-            ),
-            500,
+        filename = f"{participant_id}_{ts}.json"
+        path = os.path.join(RESULT_DIR, filename)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+
+        return jsonify(
+            {
+                "ok": True,
+                "mode": "local",
+                "saved_as": filename,
+                "supabase_used": False,
+                "supabase_init_error": supabase_init_error,
+            }
         )
 
+    # ----------------------------
+    # Supabase MODE (Render/Prod)
+    # ----------------------------
     participant_row = {
         "study_id": study_id,
         "participant_id": participant_id,
@@ -340,8 +348,7 @@ def submit():
         except Exception:
             saved_as = None
 
-    return jsonify({"ok": True, "participant_pk": participant_pk, "saved_as": saved_as})
-
+    return jsonify({"ok": True, "mode": "supabase", "participant_pk": participant_pk, "saved_as": saved_as})
 
 # ----------------------------
 # Local dev entrypoint

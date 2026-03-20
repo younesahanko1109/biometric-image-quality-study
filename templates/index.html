@@ -64,17 +64,18 @@
         <div class="muted">Participant ID: <span id="pid"></span></div>
       </div>
 
-      <div class="images">
-        <figure>
-          <img id="imgLeft" alt="Left image" />
-          <figcaption id="capLeft"></figcaption>
-        </figure>
+<div class="singleImage">
+  <div class="center muted" id="currentLabel">Viewing: Image A</div>
+  <p id="timerLabel" class="muted">Time left: 10s</p>
 
-        <figure>
-          <img id="imgRight" alt="Right image" />
-          <figcaption id="capRight"></figcaption>
-        </figure>
-      </div>
+  <figure>
+    <img id="imgViewer" alt="Current image" />
+  </figure>
+
+  <div class="center">
+    <button id="switchBtn" class="btn secondary">Switch Image</button>
+  </div>
+</div>
 
 <div class="rating">
   <div class="muted">
