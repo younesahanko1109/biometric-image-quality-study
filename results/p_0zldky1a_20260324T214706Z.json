@@ -1,0 +1,185 @@
+{
+  "study_id": "dscqs_sfc_v1",
+  "participant_id": "p_0zldky1a",
+  "demographics": {
+    "age_range": "18–25",
+    "gender": "Female",
+    "background": "kll"
+  },
+  "device": {
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36",
+    "viewport_w": 1600,
+    "viewport_h": 789
+  },
+  "responses": [
+    {
+      "pair_id": "00002_00002_931230_fa.png_vs_jpeg-ai",
+      "compression_type": "JPEG-AI",
+      "original_image": "/static/images/dataset/Color-Uncompressed/00002/00002_931230_fa.png",
+      "compressed_image": "/static/images/dataset/Color-JPEG-AI/00002/00002_931230_fa.png",
+      "compressed_score_0_100": 50,
+      "duration_ms": 1049
+    },
+    {
+      "pair_id": "00002_00002_931230_fa.png_vs_jpeg-xl",
+      "compression_type": "JPEG-XL",
+      "original_image": "/static/images/dataset/Color-Uncompressed/00002/00002_931230_fa.png",
+      "compressed_image": "/static/images/dataset/Color-JPEG-XL/00002/00002_931230_fa.png",
+      "compressed_score_0_100": 50,
+      "duration_ms": 139
+    },
+    {
+      "pair_id": "00002_00002_931230_fa.png_vs_avif",
+      "compression_type": "AVIF",
+      "original_image": "/static/images/dataset/Color-Uncompressed/00002/00002_931230_fa.png",
+      "compressed_image": "/static/images/dataset/Color-AVIF/00002/00002_931230_fa.png",
+      "compressed_score_0_100": 50,
+      "duration_ms": 144
+    },
+    {
+      "pair_id": "00003_00003_931230_fa_a.png_vs_jpeg-ai",
+      "compression_type": "JPEG-AI",
+      "original_image": "/static/images/dataset/Color-Uncompressed/00003/00003_931230_fa_a.png",
+      "compressed_image": "/static/images/dataset/Color-JPEG-AI/00003/00003_931230_fa_a.png",
+      "compressed_score_0_100": 50,
+      "duration_ms": 136
+    },
+    {
+      "pair_id": "00003_00003_931230_fa_a.png_vs_jpeg-xl",
+      "compression_type": "JPEG-XL",
+      "original_image": "/static/images/dataset/Color-Uncompressed/00003/00003_931230_fa_a.png",
+      "compressed_image": "/static/images/dataset/Color-JPEG-XL/00003/00003_931230_fa_a.png",
+      "compressed_score_0_100": 50,
+      "duration_ms": 146
+    },
+    {
+      "pair_id": "00003_00003_931230_fa_a.png_vs_avif",
+      "compression_type": "AVIF",
+      "original_image": "/static/images/dataset/Color-Uncompressed/00003/00003_931230_fa_a.png",
+      "compressed_image": "/static/images/dataset/Color-AVIF/00003/00003_931230_fa_a.png",
+      "compressed_score_0_100": 50,
+      "duration_ms": 127
+    },
+    {
+      "pair_id": "00005_00005_941121_fa.png_vs_jpeg-ai",
+      "compression_type": "JPEG-AI",
+      "original_image": "/static/images/dataset/Color-Uncompressed/00005/00005_941121_fa.png",
+      "compressed_image": "/static/images/dataset/Color-JPEG-AI/00005/00005_941121_fa.png",
+      "compressed_score_0_100": 50,
+      "duration_ms": 132
+    },
+    {
+      "pair_id": "00005_00005_941121_fa.png_vs_jpeg-xl",
+      "compression_type": "JPEG-XL",
+      "original_image": "/static/images/dataset/Color-Uncompressed/00005/00005_941121_fa.png",
+      "compressed_image": "/static/images/dataset/Color-JPEG-XL/00005/00005_941121_fa.png",
+      "compressed_score_0_100": 50,
+      "duration_ms": 140
+    },
+    {
+      "pair_id": "00005_00005_941121_fa.png_vs_avif",
+      "compression_type": "AVIF",
+      "original_image": "/static/images/dataset/Color-Uncompressed/00005/00005_941121_fa.png",
+      "compressed_image": "/static/images/dataset/Color-AVIF/00005/00005_941121_fa.png",
+      "compressed_score_0_100": 50,
+      "duration_ms": 137
+    },
+    {
+      "pair_id": "00006_00006_931230_fa.png_vs_jpeg-ai",
+      "compression_type": "JPEG-AI",
+      "original_image": "/static/images/dataset/Color-Uncompressed/00006/00006_931230_fa.png",
+      "compressed_image": "/static/images/dataset/Color-JPEG-AI/00006/00006_931230_fa.png",
+      "compressed_score_0_100": 50,
+      "duration_ms": 156
+    },
+    {
+      "pair_id": "00006_00006_931230_fa.png_vs_jpeg-xl",
+      "compression_type": "JPEG-XL",
+      "original_image": "/static/images/dataset/Color-Uncompressed/00006/00006_931230_fa.png",
+      "compressed_image": "/static/images/dataset/Color-JPEG-XL/00006/00006_931230_fa.png",
+      "compressed_score_0_100": 50,
+      "duration_ms": 145
+    },
+    {
+      "pair_id": "00006_00006_931230_fa.png_vs_avif",
+      "compression_type": "AVIF",
+      "original_image": "/static/images/dataset/Color-Uncompressed/00006/00006_931230_fa.png",
+      "compressed_image": "/static/images/dataset/Color-AVIF/00006/00006_931230_fa.png",
+      "compressed_score_0_100": 50,
+      "duration_ms": 145
+    },
+    {
+      "pair_id": "00013_00013_931230_fa.png_vs_jpeg-ai",
+      "compression_type": "JPEG-AI",
+      "original_image": "/static/images/dataset/Color-Uncompressed/00013/00013_931230_fa.png",
+      "compressed_image": "/static/images/dataset/Color-JPEG-AI/00013/00013_931230_fa.png",
+      "compressed_score_0_100": 50,
+      "duration_ms": 131
+    },
+    {
+      "pair_id": "00013_00013_931230_fa.png_vs_jpeg-xl",
+      "compression_type": "JPEG-XL",
+      "original_image": "/static/images/dataset/Color-Uncompressed/00013/00013_931230_fa.png",
+      "compressed_image": "/static/images/dataset/Color-JPEG-XL/00013/00013_931230_fa.png",
+      "compressed_score_0_100": 50,
+      "duration_ms": 138
+    },
+    {
+      "pair_id": "00013_00013_931230_fa.png_vs_avif",
+      "compression_type": "AVIF",
+      "original_image": "/static/images/dataset/Color-Uncompressed/00013/00013_931230_fa.png",
+      "compressed_image": "/static/images/dataset/Color-AVIF/00013/00013_931230_fa.png",
+      "compressed_score_0_100": 50,
+      "duration_ms": 144
+    },
+    {
+      "pair_id": "00019_00019_940128_fa.png_vs_jpeg-ai",
+      "compression_type": "JPEG-AI",
+      "original_image": "/static/images/dataset/Color-Uncompressed/00019/00019_940128_fa.png",
+      "compressed_image": "/static/images/dataset/Color-JPEG-AI/00019/00019_940128_fa.png",
+      "compressed_score_0_100": 50,
+      "duration_ms": 121
+    },
+    {
+      "pair_id": "00019_00019_940128_fa.png_vs_jpeg-xl",
+      "compression_type": "JPEG-XL",
+      "original_image": "/static/images/dataset/Color-Uncompressed/00019/00019_940128_fa.png",
+      "compressed_image": "/static/images/dataset/Color-JPEG-XL/00019/00019_940128_fa.png",
+      "compressed_score_0_100": 50,
+      "duration_ms": 208
+    },
+    {
+      "pair_id": "00019_00019_940128_fa.png_vs_avif",
+      "compression_type": "AVIF",
+      "original_image": "/static/images/dataset/Color-Uncompressed/00019/00019_940128_fa.png",
+      "compressed_image": "/static/images/dataset/Color-AVIF/00019/00019_940128_fa.png",
+      "compressed_score_0_100": 50,
+      "duration_ms": 642
+    },
+    {
+      "pair_id": "00020_00020_931230_fa.png_vs_jpeg-ai",
+      "compression_type": "JPEG-AI",
+      "original_image": "/static/images/dataset/Color-Uncompressed/00020/00020_931230_fa.png",
+      "compressed_image": "/static/images/dataset/Color-JPEG-AI/00020/00020_931230_fa.png",
+      "compressed_score_0_100": 50,
+      "duration_ms": 809
+    },
+    {
+      "pair_id": "00020_00020_931230_fa.png_vs_jpeg-xl",
+      "compression_type": "JPEG-XL",
+      "original_image": "/static/images/dataset/Color-Uncompressed/00020/00020_931230_fa.png",
+      "compressed_image": "/static/images/dataset/Color-JPEG-XL/00020/00020_931230_fa.png",
+      "compressed_score_0_100": 50,
+      "duration_ms": 1096
+    },
+    {
+      "pair_id": "00020_00020_931230_fa.png_vs_avif",
+      "compression_type": "AVIF",
+      "original_image": "/static/images/dataset/Color-Uncompressed/00020/00020_931230_fa.png",
+      "compressed_image": "/static/images/dataset/Color-AVIF/00020/00020_931230_fa.png",
+      "compressed_score_0_100": 50,
+      "duration_ms": 1340
+    }
+  ],
+  "server_received_utc": "20260324T214706Z"
+}

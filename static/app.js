@@ -3,10 +3,15 @@ let CONFIG = null;
 const el = (id) => document.getElementById(id);
 
 const intro = el("intro");
+const idScreen = el("id-screen");
 const task = el("task");
 const done = el("done");
 
 const startBtn = el("startBtn");
+const continueBtn = el("continue-btn");
+const confirmIdCheckbox = el("confirm-id");
+const displayParticipantId = el("display-participant-id");
+
 const introMsg = el("introMsg");
 
 const consent = el("consent");
@@ -17,22 +22,19 @@ const background = el("background");
 const pidOut = el("pid");
 const progressOut = el("progress");
 
-const imgViewer = el("imgViewer");
-const currentLabel = el("currentLabel");
-const switchBtn = el("switchBtn");
-const timerLabel = el("timerLabel");
+const imgOriginal = el("imgOriginal");
+const imgCompressed = el("imgCompressed");
 
-const scoreLeft = el("scoreLeft");
-const scoreLeftVal = el("scoreLeftVal");
-
-const scoreRight = el("scoreRight");
-const scoreRightVal = el("scoreRightVal");
+const score = el("scoreCompressed");
+const scoreVal = el("scoreCompressedVal");
 
 const nextBtn = el("nextBtn");
-const backBtn = el("backBtn");
+
+/* NEW: slider hint element */
+const sliderHint = el("sliderHint");
+
 const taskMsg = el("taskMsg");
 
-// NEW: fresh participant id per survey run
 let participant_id = null;
 
 function generateParticipantId() {
@@ -44,270 +46,202 @@ let responses = [];
 let current = null;
 let pairStartMs = 0;
 
-let currentView = "A";
+/* Slider interaction flag */
+let hasMovedSlider = false;
 
-// switch control
-let switchCount = 0;
-const MAX_SWITCHES = 3;
+/* =========================
+   DEMO SETUP (ID 00162)
+========================= */
 
-// timer
-let timer = null;
-let countdownInterval = null;
-const VIEW_TIME_MS = 10000;
+const DEMO_ID = "00162";
+const DEMO_FILENAME = "00162_931230_fa.png";
 
-// validation flags
-let leftTouched = false;
-let rightTouched = false;
+const demoPairs = [
+  {
+    pair_id: "demo_jpeg_ai",
+    compression_type: "JPEG-AI",
+    original: `/static/images/dataset/Color-Uncompressed/${DEMO_ID}/${DEMO_FILENAME}`,
+    compressed: `/static/images/dataset/Color-JPEG-AI/${DEMO_ID}/${DEMO_FILENAME}`
+  },
+  {
+    pair_id: "demo_jpeg_xl",
+    compression_type: "JPEG-XL",
+    original: `/static/images/dataset/Color-Uncompressed/${DEMO_ID}/${DEMO_FILENAME}`,
+    compressed: `/static/images/dataset/Color-JPEG-XL/${DEMO_ID}/${DEMO_FILENAME}`
+  },
+  {
+    pair_id: "demo_avif",
+    compression_type: "AVIF",
+    original: `/static/images/dataset/Color-Uncompressed/${DEMO_ID}/${DEMO_FILENAME}`,
+    compressed: `/static/images/dataset/Color-AVIF/${DEMO_ID}/${DEMO_FILENAME}`
+  }
+];
 
-function updateNextEnabled() {
-  nextBtn.disabled = !(leftTouched && rightTouched);
-}
+let isDemo = true;
+let demoIdx = 0;
 
-function shuffleTwo(a, b) {
-  return Math.random() < 0.5 ? [a, b] : [b, a];
-}
+/* ========================= */
 
 async function loadConfig() {
   const r = await fetch("/config");
   CONFIG = await r.json();
 
-  scoreLeft.min = CONFIG.scale.min;
-  scoreLeft.max = CONFIG.scale.max;
-  scoreLeft.value = CONFIG.scale.default;
-  scoreLeftVal.textContent = scoreLeft.value;
-
-  scoreRight.min = CONFIG.scale.min;
-  scoreRight.max = CONFIG.scale.max;
-  scoreRight.value = CONFIG.scale.default;
-  scoreRightVal.textContent = scoreRight.value;
+  score.min = CONFIG.scale.min;
+  score.max = CONFIG.scale.max;
+  score.value = CONFIG.scale.default;
+  scoreVal.textContent = score.value;
 }
 
-function preloadImages(leftSrc, rightSrc) {
-  return new Promise((resolve, reject) => {
-    let loaded = 0;
-    let failed = false;
-
-    const img1 = new Image();
-    const img2 = new Image();
-
-    const checkDone = () => {
-      if (failed) return;
-      loaded++;
-      if (loaded === 2) resolve();
-    };
-
-    const fail = () => {
-      if (failed) return;
-      failed = true;
-      reject(new Error("Failed to preload images"));
-    };
-
-    img1.onload = checkDone;
-    img2.onload = checkDone;
-    img1.onerror = fail;
-    img2.onerror = fail;
-
-    img1.src = leftSrc;
-    img2.src = rightSrc;
-  });
-}
-
-function clearPairTimers() {
-  clearTimeout(timer);
-  clearInterval(countdownInterval);
-}
-
-function startTimer() {
-  clearPairTimers();
-
-  let timeLeft = VIEW_TIME_MS / 1000;
-  timerLabel.textContent = `Time left: ${timeLeft}s`;
-
-  switchBtn.disabled = false;
-
-  countdownInterval = setInterval(() => {
-    timeLeft--;
-    if (timeLeft > 0) {
-      timerLabel.textContent = `Time left: ${timeLeft}s`;
-    } else {
-      clearInterval(countdownInterval);
-    }
-  }, 1000);
-
-  timer = setTimeout(() => {
-    switchBtn.disabled = true;
-    timerLabel.textContent = "Time is up";
-    currentLabel.textContent += " (Time over)";
-  }, VIEW_TIME_MS);
+function preloadImages(src1, src2) {
+  return Promise.all([
+    new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = res;
+      img.onerror = rej;
+      img.src = src1;
+    }),
+    new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = res;
+      img.onerror = rej;
+      img.src = src2;
+    })
+  ]);
 }
 
 async function showPair(i) {
-  clearPairTimers();
-
   taskMsg.textContent = "";
-  const pair = CONFIG.pairs[i];
 
-  if (responses[i]) {
-    current = responses[i];
+  let pair;
 
-    scoreLeft.value = current.left_score_0_100;
-    scoreLeftVal.textContent = scoreLeft.value;
-
-    scoreRight.value = current.right_score_0_100;
-    scoreRightVal.textContent = scoreRight.value;
-
-    leftTouched = true;
-    rightTouched = true;
+  if (isDemo) {
+    pair = demoPairs[demoIdx];
+    progressOut.textContent = `Practice ${demoIdx + 1} / ${demoPairs.length}`;
+    taskMsg.textContent = "Practice round (not recorded)";
   } else {
-    const [left, right] = shuffleTwo(
-      { kind: "original", url: pair.original },
-      { kind: "compressed", url: pair.compressed }
-    );
-
-    current = {
-      pair_id: pair.pair_id,
-      compression_type: pair.compression_type,
-      left_kind: left.kind,
-      right_kind: right.kind,
-      left_image: left.url,
-      right_image: right.url,
-      left_score_0_100: CONFIG.scale.default,
-      right_score_0_100: CONFIG.scale.default
-    };
-
-    scoreLeft.value = CONFIG.scale.default;
-    scoreLeftVal.textContent = scoreLeft.value;
-
-    scoreRight.value = CONFIG.scale.default;
-    scoreRightVal.textContent = scoreRight.value;
-
-    leftTouched = false;
-    rightTouched = false;
+    pair = CONFIG.pairs[i];
+    progressOut.textContent = `Pair ${i + 1} / ${CONFIG.pairs.length}`;
   }
 
-  imgViewer.style.opacity = 0.3;
-  currentLabel.textContent = "Loading images...";
-  timerLabel.textContent = "";
+  current = pair;
 
-  try {
-    await preloadImages(current.left_image, current.right_image);
-  } catch (err) {
-    taskMsg.textContent = "Failed to load images for this pair.";
-    switchBtn.disabled = true;
-    return;
-  }
+  score.value = CONFIG.scale.default;
+  scoreVal.textContent = score.value;
 
-  currentView = "A";
-  switchCount = 0;
-  switchBtn.textContent = `Switch Image (${MAX_SWITCHES} left)`;
-  switchBtn.disabled = false;
+  /* Reset slider requirement */
+  hasMovedSlider = false;
+  nextBtn.disabled = true;
 
-  imgViewer.src = current.left_image;
-  imgViewer.style.opacity = 1;
-  currentLabel.textContent = "Viewing: Image A";
+  /* Show hint */
 
-  progressOut.textContent = `Pair ${i + 1} / ${CONFIG.pairs.length}`;
+  imgOriginal.style.opacity = 0.3;
+  imgCompressed.style.opacity = 0.3;
+
+  await preloadImages(pair.original, pair.compressed);
+
+  imgOriginal.src = pair.original;
+  imgCompressed.src = pair.compressed;
+
+  imgOriginal.style.opacity = 1;
+  imgCompressed.style.opacity = 1;
+
   pairStartMs = Date.now();
-
-  backBtn.disabled = (i === 0);
-  updateNextEnabled();
-
-  startTimer();
 }
 
-switchBtn.addEventListener("click", () => {
-  if (switchCount >= MAX_SWITCHES || switchBtn.disabled) return;
+/* Slider interaction */
+score.addEventListener("input", () => {
+  scoreVal.textContent = score.value;
 
-  switchCount++;
-
-  if (currentView === "A") {
-    currentView = "B";
-    imgViewer.src = current.right_image;
-    currentLabel.textContent = "Viewing: Image B";
-  } else {
-    currentView = "A";
-    imgViewer.src = current.left_image;
-    currentLabel.textContent = "Viewing: Image A";
-  }
-
-  const remaining = MAX_SWITCHES - switchCount;
-
-  if (remaining > 0) {
-    switchBtn.textContent = `Switch Image (${remaining} left)`;
-  } else {
-    switchBtn.textContent = "No switches left";
-    switchBtn.disabled = true;
-  }
+if (!hasMovedSlider) {
+  hasMovedSlider = true;
+  nextBtn.disabled = false;
+}
 });
 
-scoreLeft.addEventListener("input", () => {
-  scoreLeftVal.textContent = scoreLeft.value;
-  leftTouched = true;
-  updateNextEnabled();
-});
-
-scoreRight.addEventListener("input", () => {
-  scoreRightVal.textContent = scoreRight.value;
-  rightTouched = true;
-  updateNextEnabled();
-});
-
-startBtn.addEventListener("click", async () => {
+/* =========================
+   START → ID SCREEN
+========================= */
+startBtn.addEventListener("click", () => {
   if (!consent.checked) {
     introMsg.textContent = "Please check the consent box to continue.";
     return;
   }
 
   participant_id = generateParticipantId();
-  idx = 0;
-  responses = [];
-  pidOut.textContent = participant_id;
+
+  displayParticipantId.textContent = participant_id;
 
   intro.classList.add("hidden");
-  task.classList.remove("hidden");
-
-  await showPair(idx);
+  idScreen.classList.remove("hidden");
 });
 
-nextBtn.addEventListener("click", async () => {
-  if (!leftTouched || !rightTouched) {
-    taskMsg.textContent = "Please adjust both sliders before continuing.";
-    return;
-  }
+/* =========================
+   ENABLE CONTINUE BUTTON
+========================= */
+confirmIdCheckbox.addEventListener("change", function () {
+  continueBtn.disabled = !this.checked;
+});
 
+/* =========================
+   ID SCREEN → DEMO
+========================= */
+continueBtn.addEventListener("click", async () => {
+  idx = 0;
+  responses = [];
+  demoIdx = 0;
+  isDemo = true;
+
+  pidOut.textContent = participant_id;
+
+  idScreen.classList.add("hidden");
+  task.classList.remove("hidden");
+
+  await showPair(0);
+});
+
+/* =========================
+   NEXT
+========================= */
+nextBtn.addEventListener("click", async () => {
   const duration_ms = Date.now() - pairStartMs;
 
+  if (isDemo) {
+    demoIdx++;
+
+    if (demoIdx < demoPairs.length) {
+      await showPair(0);
+      return;
+    } else {
+      isDemo = false;
+      idx = 0;
+      await showPair(idx);
+      return;
+    }
+  }
+
   responses[idx] = {
-    ...current,
-    left_score_0_100: Number(scoreLeft.value),
-    right_score_0_100: Number(scoreRight.value),
+    pair_id: current.pair_id,
+    compression_type: current.compression_type,
+    original_image: current.original,
+    compressed_image: current.compressed,
+    compressed_score_0_100: Number(score.value),
     duration_ms
   };
 
-  idx += 1;
+  idx++;
 
   if (idx < CONFIG.pairs.length) {
     await showPair(idx);
-    return;
-  }
-
-  await submitSurvey();
-});
-
-backBtn.addEventListener("click", async () => {
-  if (idx > 0) {
-    idx -= 1;
-    await showPair(idx);
+  } else {
+    submitSurvey();
   }
 });
 
+/* =========================
+   SUBMIT
+========================= */
 async function submitSurvey() {
-  clearPairTimers();
-
   nextBtn.disabled = true;
-  backBtn.disabled = true;
-  switchBtn.disabled = true;
-  taskMsg.textContent = "Submitting…";
 
   const payload = {
     study_id: CONFIG.study_id,
@@ -332,10 +266,10 @@ async function submitSurvey() {
   });
 
   const out = await r.json();
+
   if (!out.ok) {
-    taskMsg.textContent = `Error: ${out.error || "submit failed"}`;
+    taskMsg.textContent = "Submit failed";
     nextBtn.disabled = false;
-    backBtn.disabled = false;
     return;
   }
 
@@ -343,6 +277,4 @@ async function submitSurvey() {
   done.classList.remove("hidden");
 }
 
-loadConfig().catch(() => {
-  introMsg.textContent = "Failed to load configuration.";
-});
+loadConfig();

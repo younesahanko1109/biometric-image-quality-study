@@ -4,6 +4,7 @@ import os
 import json
 import datetime
 import secrets
+import random  # ✅ added for shuffling
 from typing import List, Any, Set
 
 from flask import Flask, request, jsonify, render_template, url_for
@@ -188,6 +189,9 @@ def config():
             }
         )
 
+    # ✅ Shuffle pairs to avoid repetition bias
+    random.shuffle(pairs_out)
+
     return jsonify(
         {
             "study_id": "dscqs_sfc_v1",
@@ -241,7 +245,6 @@ def submit():
             }
         )
 
-    # Always create a NEW participant row for each submitted run.
     participant_row = {
         "study_id": study_id,
         "participant_id": participant_id,
@@ -271,12 +274,9 @@ def submit():
                 "participant_pk": participant_pk,
                 "pair_id": r.get("pair_id"),
                 "compression_type": r.get("compression_type"),
-                "left_score_0_100": r.get("left_score_0_100"),
-                "right_score_0_100": r.get("right_score_0_100"),
-                "left_kind": r.get("left_kind"),
-                "right_kind": r.get("right_kind"),
-                "left_image": r.get("left_image"),
-                "right_image": r.get("right_image"),
+                "compressed_score_0_100": r.get("compressed_score_0_100"),
+                "original_image": r.get("original_image"),
+                "compressed_image": r.get("compressed_image"),
                 "duration_ms": r.get("duration_ms"),
             }
         )

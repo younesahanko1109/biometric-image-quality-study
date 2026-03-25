@@ -1,128 +1,197 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>DSCQS Survey</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Image Quality Survey (Adapted DSCQS)</title>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
-  <main class="container">
+  <div class="container">
+
     <h1>Image Quality Survey (DSCQS)</h1>
 
-    <section id="intro" class="card">
-<p>
-  You will see pairs of images showing two versions of the same face image.
-  Please rate the <b>visual quality</b> of <b>each image</b> independently using the sliders.
-  Do not try to guess which version is original or compressed.
-</p>
+    <!-- INTRO -->
+    <div id="intro" class="card">
+      <p>
+        This survey will take approximately <b>10–15 minutes</b> to complete.
+      </p>
 
+      <p>
+        The purpose of this study is to investigate how different image compression methods affect the perceived quality of face images.
+        While compression can be evaluated automatically for face recognition systems, the best configuration for machines may not always correspond to what humans perceive as visually preferable.
+      </p>
+
+      <p>
+        You will be shown pairs of face images:
+        an <b>original</b> image and a <b>compressed</b> version.
+      </p>
+
+      <p>
+        Your task is to rate the quality of the <b>compressed image</b>
+        compared to the original.
+      </p>
+
+      <p>
+        Before the actual survey begins, you will complete a short <b>practice round (3 pairs)</b> to familiarize yourself with the interface.
+        These practice responses will <b>not be recorded</b>.
+      </p>
+
+      <p class="muted">
+        You can request deletion of your data at any time using your Participant ID.
+        Contact: youneseh@ntnu.no
+      </p>
 
       <div class="grid2">
-        <label class="field">
-          <span>Age range (optional)</span>
+        <div class="field">
+          <label>Age range</label>
           <select id="ageRange">
-            <option value="">Prefer not to say</option>
-            <option>18–24</option><option>25–34</option><option>35–44</option>
-            <option>45–54</option><option>55–64</option><option>65+</option>
+            <option value="">Select</option>
+            <option>18–25</option>
+            <option>26–35</option>
+            <option>36–50</option>
+            <option>50+</option>
           </select>
-        </label>
+        </div>
 
-        <label class="field">
-          <span>Gender (optional)</span>
+        <div class="field">
+          <label>Gender</label>
           <select id="gender">
-            <option value="">Prefer not to say</option>
-            <option>Female</option><option>Male</option><option>Non-binary</option>
+            <option value="">Select</option>
+            <option>Male</option>
+            <option>Female</option>
             <option>Other</option>
+            <option>Prefer not to say</option>
           </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Background (optional)</label>
+        <input id="background" type="text" />
+      </div>
+
+      <div class="checkbox">
+        <input type="checkbox" id="consent" />
+        <label for="consent">
+          I agree to participate in this study and understand that my responses will be recorded.
         </label>
       </div>
 
-      <label class="field">
-        <span>Background (optional)</span>
-        <input id="background" placeholder="e.g., student, imaging, security, etc." />
+      <p style="margin-top: 10px; font-size: 14px;">
+        Read our <a href="/privacy" target="_blank">privacy policy</a>.
+      </p>
+
+      <button id="startBtn" class="btn">Start Survey</button>
+
+      <p id="introMsg" class="muted"></p>
+    </div>
+
+    <!-- PARTICIPANT ID SCREEN -->
+    <div id="id-screen" class="card hidden">
+      <h2>Your Participant ID</h2>
+
+      <p>
+        Your Participant ID is:
+        <strong id="display-participant-id"></strong>
+      </p>
+
+      <p>
+        Please store this ID. You will need it if you want to request deletion of your data.
+      </p>
+
+      <label style="display: block; margin-top: 15px;">
+        <input type="checkbox" id="confirm-id" />
+        I have saved my participant ID
       </label>
 
-      <label class="checkbox">
-        <input id="consent" type="checkbox" />
-        <span>I agree to participate. I will not save or distribute the shown images.</span>
-      </label>
-	  
-	  <p class="muted">
-  By participating, you agree to the processing described in our
-  <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.
+      <button id="continue-btn" class="btn" disabled style="margin-top: 15px;">
+        Continue
+      </button>
+    </div>
+
+    <!-- TASK -->
+    <div id="task" class="card hidden">
+
+      <div class="topbar">
+        <div id="progress"></div>
+        <div>Participant ID: <span id="pid"></span></div>
+      </div>
+
+      <!-- IMAGE PAIR -->
+      <div class="singleImage">
+        <div class="imagePair">
+          <figure>
+            <img id="imgOriginal" src="" alt="Original image" />
+            <figcaption>Original</figcaption>
+          </figure>
+
+          <figure>
+            <img id="imgCompressed" src="" alt="Compressed image" />
+            <figcaption>Compressed</figcaption>
+          </figure>
+        </div>
+      </div>
+
+<p class="muted center" id="instructionText">
+  Please rate the quality of the compressed image relative to the original.
 </p>
 
+<p class="muted center" id="sliderHint">
+  Please move the slider before continuing.
+</p>
 
-      <button id="startBtn" class="btn">Start</button>
-      <p id="introMsg" class="muted"></p>
-    </section>
-
-    <section id="task" class="card hidden">
-      <div class="topbar">
-        <div id="progress" class="muted"></div>
-        <div class="muted">Participant ID: <span id="pid"></span></div>
+      <!-- SINGLE SLIDER -->
+      <div class="ratingBox center">
+        <div class="sliderRow">
+          <span>0</span>
+          <input type="range" id="scoreCompressed" min="0" max="100" value="50" />
+          <span>100</span>
+        </div>
+        <div class="scoreOut">
+          Score: <span id="scoreCompressedVal">50</span>
+        </div>
       </div>
 
-<div class="singleImage">
-  <div class="center muted" id="currentLabel">Viewing: Image A</div>
-  <p id="timerLabel" class="muted">Time left: 10s</p>
+      <div class="navRow">
 
-  <figure>
-    <img id="imgViewer" alt="Current image" />
-  </figure>
-
-  <div class="center">
-    <button id="switchBtn" class="btn secondary">Switch Image</button>
-  </div>
-</div>
-
-<div class="rating">
-  <div class="muted">
-    Please rate the <b>visual quality</b> of each image independently.
-    (Do not try to guess which one is original/compressed.)
-  </div>
-
-  <div class="twoRatings">
-    <div class="ratingBox">
-      <div class="muted center">Rate Image A</div>
-      <div class="sliderRow">
-        <span>0</span>
-        <input id="scoreLeft" type="range" min="0" max="100" value="50" />
-        <span>100</span>
+        <button id="nextBtn" class="btn">Next</button>
       </div>
-      <div class="scoreOut center">Score A: <span id="scoreLeftVal">50</span></div>
+
+      <p id="taskMsg" class="muted"></p>
     </div>
 
-    <div class="ratingBox">
-      <div class="muted center">Rate Image B</div>
-      <div class="sliderRow">
-        <span>0</span>
-        <input id="scoreRight" type="range" min="0" max="100" value="50" />
-        <span>100</span>
-      </div>
-      <div class="scoreOut center">Score B: <span id="scoreRightVal">50</span></div>
-    </div>
-  </div>
-
-
-<div class="navRow">
-  <button id="backBtn" class="btn secondary">Back</button>
-  <button id="nextBtn" class="btn">Next</button>
-</div>
-
-  <p id="taskMsg" class="muted"></p>
-</div>
-
-    </section>
-
-    <section id="done" class="card hidden">
+    <!-- DONE -->
+    <div id="done" class="card hidden center">
       <h2>Thank you!</h2>
-      <p>Your responses have been submitted.</p>
-      <p class="muted">You can now close this page.</p>
-    </section>
-  </main>
+      <p>Your responses have been recorded.</p>
+
+      <p>
+        Your Participant ID is: <b id="finalPid"></b>
+      </p>
+
+      <p class="muted">
+        Please store this ID if you wish to request deletion of your data later.
+        To request deletion, contact: youneseh@ntnu.no
+      </p>
+    </div>
+
+  </div>
 
   <script src="/static/app.js"></script>
+
+  <script>
+    const finalPid = document.getElementById("finalPid");
+    const pidSpan = document.getElementById("pid");
+
+    const observer = new MutationObserver(() => {
+      if (pidSpan && finalPid) {
+        finalPid.textContent = pidSpan.textContent;
+      }
+    });
+
+    observer.observe(pidSpan, { childList: true });
+  </script>
+
 </body>
 </html>

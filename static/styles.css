@@ -1,14 +1,22 @@
-:root { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+:root {
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+}
 
-body { margin: 0; background: #f6f7fb; color: #111; }
+body {
+  margin: 0;
+  background: #f6f7fb;
+  color: #111;
+}
 
 .container {
-  max-width: 980px;
+  max-width: 900px;
   margin: 0 auto;
   padding: 24px;
 }
 
-h1 { margin: 0 0 16px; }
+h1 {
+  margin-bottom: 16px;
+}
 
 .card {
   background: #fff;
@@ -18,9 +26,22 @@ h1 { margin: 0 0 16px; }
   margin: 14px 0;
 }
 
-.hidden { display: none; }
+.hidden {
+  display: none;
+}
 
-.muted { color: #666; font-size: 14px; }
+.muted {
+  color: #666;
+  font-size: 14px;
+}
+
+.center {
+  text-align: center;
+}
+
+/* =========================
+   FORM
+   ========================= */
 
 .grid2 {
   display: grid;
@@ -48,6 +69,10 @@ h1 { margin: 0 0 16px; }
   margin: 12px 0;
 }
 
+/* =========================
+   BUTTONS
+   ========================= */
+
 .btn {
   padding: 12px 16px;
   border: 0;
@@ -58,136 +83,132 @@ h1 { margin: 0 0 16px; }
   font-weight: 600;
 }
 
-.btn:disabled {
-  opacity: .5;
-  cursor: not-allowed;
-}
-
 .btn.secondary {
   background: #e5e7eb;
   color: #111;
 }
 
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* =========================
+   TOP BAR
+   ========================= */
+
 .topbar {
   display: flex;
   justify-content: space-between;
-  gap: 10px;
   align-items: center;
   margin-bottom: 10px;
 }
 
-figure { margin: 0; }
-
-/* ================================
+/* =========================
    IMAGE DISPLAY
-   ================================ */
+   ========================= */
 
 .singleImage {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  margin-bottom: 20px;
 }
 
-.singleImage figure {
-  width: 256px;
-  height: 256px;
+.imagePair {
   display: flex;
   justify-content: center;
+  gap: 40px;
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+
+.imagePair figure {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  background: #888;
+}
+
+.imagePair img {
+  width: 220px;
+  height: 220px;
+  object-fit: cover;
   border-radius: 12px;
-  overflow: hidden;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.08);
 }
 
-.singleImage img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  image-rendering: auto;
-  background: #888;
+.imagePair figcaption {
+  margin-top: 8px;
+  font-weight: 600;
+  color: #333;
+  text-align: center;
 }
 
-/* ================================
-   Ratings + layout
-   ================================ */
+/* =========================
+   SLIDER
+   ========================= */
 
-.rating { margin-top: 14px; }
+.ratingBox {
+  max-width: 500px;
+  margin: 20px auto;
+  padding: 14px;
+  border: 1px solid #eee;
+  border-radius: 12px;
+  background: #fafafa;
+}
 
 .sliderRow {
   display: grid;
   grid-template-columns: 40px 1fr 40px;
   align-items: center;
   gap: 10px;
-  margin: 10px 0;
 }
 
 .scoreOut {
+  margin-top: 8px;
   font-weight: 700;
-  margin: 6px 0 10px;
 }
+
+/* =========================
+   NAVIGATION
+   ========================= */
 
 .navRow {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  justify-content: flex-end;
+  margin-top: 20px;
 }
 
-.twoRatings {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-  margin-top: 12px;
-}
-
-.ratingBox {
-  border: 1px solid #eee;
-  border-radius: 12px;
-  padding: 12px;
-  background: #fafafa;
-}
-
-.center { text-align: center; }
-
-/* ================================
-   📱 MOBILE FIX (IMPORTANT)
-   ================================ */
+/* =========================
+   MOBILE
+   ========================= */
 
 @media (max-width: 768px) {
-
   .container {
     padding: 12px;
   }
 
-  .card {
-    padding: 14px;
-  }
-
-  h1 {
-    font-size: 22px;
-  }
-
-  /* stack ratings vertically */
-  .twoRatings {
+  .grid2 {
     grid-template-columns: 1fr;
   }
 
-  /* smaller image */
-  .singleImage figure {
-    width: 200px;
-    height: 200px;
+  .imagePair {
+    gap: 20px;
   }
 
-  /* buttons easier to tap */
+  .imagePair img {
+    width: 180px;
+    height: 180px;
+  }
+
+  .navRow {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 15px;
+  }
+
   .btn {
     width: 100%;
-    padding: 14px;
-  }
-
-  /* navigation buttons spacing */
-  .navRow {
-    flex-direction: column;
-    gap: 10px;
   }
 
   .topbar {
@@ -196,9 +217,7 @@ figure { margin: 0; }
     gap: 6px;
   }
 
-  /* sliders spacing */
   .sliderRow {
     grid-template-columns: 30px 1fr 30px;
   }
-
 }
