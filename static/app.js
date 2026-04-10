@@ -50,6 +50,18 @@ let pairStartMs = 0;
 let hasMovedSlider = false;
 
 /* =========================
+   🔥 ADD THIS FUNCTION
+========================= */
+function shuffleArray(array) {
+  const arr = [...array];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor((i * 9301 + 49297) % 233280 / 233280 * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+/* =========================
    DEMO SETUP (ID 00162)
 ========================= */
 
@@ -85,6 +97,9 @@ let demoIdx = 0;
 async function loadConfig() {
   const r = await fetch("/config");
   CONFIG = await r.json();
+
+  // 🔥 FIXED RANDOM ORDER (same for everyone)
+  CONFIG.pairs = shuffleArray(CONFIG.pairs);
 
   score.min = CONFIG.scale.min;
   score.max = CONFIG.scale.max;
@@ -128,11 +143,8 @@ async function showPair(i) {
   score.value = CONFIG.scale.default;
   scoreVal.textContent = score.value;
 
-  /* Reset slider requirement */
   hasMovedSlider = false;
   nextBtn.disabled = true;
-
-  /* Show hint */
 
   imgOriginal.style.opacity = 0.3;
   imgCompressed.style.opacity = 0.3;
@@ -148,19 +160,15 @@ async function showPair(i) {
   pairStartMs = Date.now();
 }
 
-/* Slider interaction */
 score.addEventListener("input", () => {
   scoreVal.textContent = score.value;
 
-if (!hasMovedSlider) {
-  hasMovedSlider = true;
-  nextBtn.disabled = false;
-}
+  if (!hasMovedSlider) {
+    hasMovedSlider = true;
+    nextBtn.disabled = false;
+  }
 });
 
-/* =========================
-   START → ID SCREEN
-========================= */
 startBtn.addEventListener("click", () => {
   if (!consent.checked) {
     introMsg.textContent = "Please check the consent box to continue.";
@@ -175,16 +183,10 @@ startBtn.addEventListener("click", () => {
   idScreen.classList.remove("hidden");
 });
 
-/* =========================
-   ENABLE CONTINUE BUTTON
-========================= */
 confirmIdCheckbox.addEventListener("change", function () {
   continueBtn.disabled = !this.checked;
 });
 
-/* =========================
-   ID SCREEN → DEMO
-========================= */
 continueBtn.addEventListener("click", async () => {
   idx = 0;
   responses = [];
@@ -199,9 +201,6 @@ continueBtn.addEventListener("click", async () => {
   await showPair(0);
 });
 
-/* =========================
-   NEXT
-========================= */
 nextBtn.addEventListener("click", async () => {
   const duration_ms = Date.now() - pairStartMs;
 
@@ -237,9 +236,6 @@ nextBtn.addEventListener("click", async () => {
   }
 });
 
-/* =========================
-   SUBMIT
-========================= */
 async function submitSurvey() {
   nextBtn.disabled = true;
 

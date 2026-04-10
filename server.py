@@ -190,7 +190,6 @@ def config():
         )
 
     # ✅ Shuffle pairs to avoid repetition bias
-    random.shuffle(pairs_out)
 
     return jsonify(
         {
