@@ -50,8 +50,7 @@ let pairStartMs = 0;
 let hasMovedSlider = false;
 
 /* =========================
-   FIXED ORDER WITHOUT ADJACENT SAME ID
-   AND WITHOUT ADJACENT SAME COMPRESSION TYPE
+   ✅ UPDATED ORDERING FUNCTION
 ========================= */
 function fixedOrderBalanced(array) {
   const groups = {};
@@ -136,7 +135,7 @@ async function loadConfig() {
   const r = await fetch("/config");
   CONFIG = await r.json();
 
-  // FIXED RANDOM ORDER (same for everyone, avoids adjacent same ID/compression)
+  // ✅ ONLY THIS LINE CHANGED
   CONFIG.pairs = fixedOrderBalanced(CONFIG.pairs);
 
   score.min = CONFIG.scale.min;
