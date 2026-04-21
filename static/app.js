@@ -50,7 +50,8 @@ let pairStartMs = 0;
 let hasMovedSlider = false;
 
 /* =========================
-   FIXED ORDER WITHOUT REPEATED ID OR COMPRESSION TYPE
+   FIXED ORDER WITHOUT ADJACENT SAME ID
+   AND WITHOUT ADJACENT SAME COMPRESSION TYPE
 ========================= */
 function fixedOrderNoRepeat(array) {
   const remaining = [...array];
@@ -131,7 +132,7 @@ async function loadConfig() {
   const r = await fetch("/config");
   CONFIG = await r.json();
 
-  // FIXED RANDOM ORDER (same for everyone, avoids adjacent same ID and compression type)
+  // FIXED RANDOM ORDER (same for everyone, avoids adjacent same ID/compression)
   CONFIG.pairs = fixedOrderNoRepeat(CONFIG.pairs);
 
   score.min = CONFIG.scale.min;
