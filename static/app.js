@@ -50,35 +50,15 @@ let pairStartMs = 0;
 let hasMovedSlider = false;
 
 /* =========================
-   FIXED ORDER WITH NO
-   ADJACENT SAME ID
+   🔥 ADD THIS FUNCTION
 ========================= */
-function fixedOrderNoAdjacentSameId(array) {
-  const groups = {};
-
-  for (const pair of array) {
-    const id = pair.subject_id;
-    if (!groups[id]) groups[id] = [];
-    groups[id].push(pair);
+function shuffleArray(array) {
+  const arr = [...array];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor((i * 9301 + 49297) % 233280 / 233280 * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
   }
-
-  const ids = Object.keys(groups).sort();
-  const result = [];
-  let lastId = null;
-
-  while (true) {
-    const available = ids
-      .filter(id => groups[id].length > 0 && id !== lastId)
-      .sort((a, b) => groups[b].length - groups[a].length || a.localeCompare(b));
-
-    if (available.length === 0) break;
-
-    const chosenId = available[0];
-    result.push(groups[chosenId].shift());
-    lastId = chosenId;
-  }
-
-  return result;
+  return arr;
 }
 
 /* =========================
@@ -118,7 +98,8 @@ async function loadConfig() {
   const r = await fetch("/config");
   CONFIG = await r.json();
 
-  CONFIG.pairs = fixedOrderNoAdjacentSameId(CONFIG.pairs);
+  // 🔥 FIXED RANDOM ORDER (same for everyone)
+  CONFIG.pairs = shuffleArray(CONFIG.pairs);
 
   score.min = CONFIG.scale.min;
   score.max = CONFIG.scale.max;
