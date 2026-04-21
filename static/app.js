@@ -50,49 +50,46 @@ let pairStartMs = 0;
 let hasMovedSlider = false;
 
 /* =========================
-   ✅ UPDATED ORDERING FUNCTION
+   FIXED ORDER:
+   avoids repeating same ID and compression type when possible,
+   but NEVER drops any pairs
 ========================= */
 function fixedOrderBalanced(array) {
-  const groups = {};
-
-  for (const pair of array) {
-    const id = pair.subject_id;
-    if (!groups[id]) groups[id] = [];
-    groups[id].push(pair);
-  }
-
+  const remaining = [...array];
   const result = [];
+
   let lastId = null;
   let lastCompression = null;
 
-  while (true) {
-    const candidates = [];
-
-    for (const id in groups) {
-      if (groups[id].length === 0) continue;
-
-      const pair = groups[id][0];
-
-      if (
-        id !== lastId &&
-        pair.compression_type !== lastCompression
-      ) {
-        candidates.push({ id, pair });
-      }
-    }
-
-    if (candidates.length === 0) break;
-
-    candidates.sort((a, b) =>
-      groups[b.id].length - groups[a.id].length || a.id.localeCompare(b.id)
+  while (remaining.length > 0) {
+    let candidates = remaining.filter(
+      p => p.subject_id !== lastId && p.compression_type !== lastCompression
     );
 
+    if (candidates.length === 0) {
+      candidates = remaining.filter(p => p.subject_id !== lastId);
+    }
+
+    if (candidates.length === 0) {
+      candidates = remaining.filter(p => p.compression_type !== lastCompression);
+    }
+
+    if (candidates.length === 0) {
+      candidates = [...remaining];
+    }
+
+    candidates.sort((a, b) => {
+      const countA = remaining.filter(x => x.subject_id === a.subject_id).length;
+      const countB = remaining.filter(x => x.subject_id === b.subject_id).length;
+      return countB - countA || a.subject_id.localeCompare(b.subject_id);
+    });
+
     const chosen = candidates[0];
+    const chosenIndex = remaining.indexOf(chosen);
 
-    result.push(groups[chosen.id].shift());
-
-    lastId = chosen.id;
-    lastCompression = chosen.pair.compression_type;
+    result.push(remaining.splice(chosenIndex, 1)[0]);
+    lastId = chosen.subject_id;
+    lastCompression = chosen.compression_type;
   }
 
   return result;
@@ -135,7 +132,6 @@ async function loadConfig() {
   const r = await fetch("/config");
   CONFIG = await r.json();
 
-  // ✅ ONLY THIS LINE CHANGED
   CONFIG.pairs = fixedOrderBalanced(CONFIG.pairs);
 
   score.min = CONFIG.scale.min;
