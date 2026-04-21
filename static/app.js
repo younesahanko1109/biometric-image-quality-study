@@ -53,43 +53,47 @@ let hasMovedSlider = false;
    FIXED ORDER WITHOUT ADJACENT SAME ID
    AND WITHOUT ADJACENT SAME COMPRESSION TYPE
 ========================= */
-function fixedOrderNoRepeat(array) {
-  const remaining = [...array];
-  const result = [];
+function fixedOrderBalanced(array) {
+  const groups = {};
 
+  for (const pair of array) {
+    const id = pair.subject_id;
+    if (!groups[id]) groups[id] = [];
+    groups[id].push(pair);
+  }
+
+  const result = [];
   let lastId = null;
   let lastCompression = null;
 
-  while (remaining.length > 0) {
-    let foundIndex = -1;
+  while (true) {
+    const candidates = [];
 
-    for (let i = 0; i < remaining.length; i++) {
-      const p = remaining[i];
+    for (const id in groups) {
+      if (groups[id].length === 0) continue;
+
+      const pair = groups[id][0];
 
       if (
-        p.subject_id !== lastId &&
-        p.compression_type !== lastCompression
+        id !== lastId &&
+        pair.compression_type !== lastCompression
       ) {
-        foundIndex = i;
-        break;
+        candidates.push({ id, pair });
       }
     }
 
-    if (foundIndex === -1) {
-      for (let i = 0; i < remaining.length; i++) {
-        const p = remaining[i];
-        if (p.subject_id !== lastId) {
-          foundIndex = i;
-          break;
-        }
-      }
-    }
+    if (candidates.length === 0) break;
 
-    const chosen = remaining.splice(foundIndex, 1)[0];
+    candidates.sort((a, b) =>
+      groups[b.id].length - groups[a.id].length || a.id.localeCompare(b.id)
+    );
 
-    result.push(chosen);
-    lastId = chosen.subject_id;
-    lastCompression = chosen.compression_type;
+    const chosen = candidates[0];
+
+    result.push(groups[chosen.id].shift());
+
+    lastId = chosen.id;
+    lastCompression = chosen.pair.compression_type;
   }
 
   return result;
@@ -133,7 +137,7 @@ async function loadConfig() {
   CONFIG = await r.json();
 
   // FIXED RANDOM ORDER (same for everyone, avoids adjacent same ID/compression)
-  CONFIG.pairs = fixedOrderNoRepeat(CONFIG.pairs);
+  CONFIG.pairs = fixedOrderBalanced(CONFIG.pairs);
 
   score.min = CONFIG.scale.min;
   score.max = CONFIG.scale.max;
