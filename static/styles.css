@@ -8,6 +8,7 @@ body {
   color: #111;
 }
 
+/* Main page layout*/
 .container {
   max-width: 900px;
   margin: 0 auto;
@@ -39,9 +40,7 @@ h1 {
   text-align: center;
 }
 
-/* =========================
-   FORM
-   ========================= */
+/*Form */
 
 .grid2 {
   display: grid;
@@ -69,10 +68,7 @@ h1 {
   margin: 12px 0;
 }
 
-/* =========================
-   BUTTONS
-   ========================= */
-
+/* Buttons */
 .btn {
   padding: 12px 16px;
   border: 0;
@@ -93,9 +89,6 @@ h1 {
   cursor: not-allowed;
 }
 
-/* =========================
-   TOP BAR
-   ========================= */
 
 .topbar {
   display: flex;
@@ -104,10 +97,7 @@ h1 {
   margin-bottom: 10px;
 }
 
-/* =========================
-   IMAGE DISPLAY
-   ========================= */
-
+/* Image display */
 .singleImage {
   display: flex;
   flex-direction: column;
@@ -144,10 +134,7 @@ h1 {
   text-align: center;
 }
 
-/* =========================
-   SLIDER
-   ========================= */
-
+/* Slider */
 .ratingBox {
   max-width: 500px;
   margin: 20px auto;
@@ -169,9 +156,6 @@ h1 {
   font-weight: 700;
 }
 
-/* =========================
-   NAVIGATION
-   ========================= */
 
 .navRow {
   display: flex;
@@ -179,14 +163,13 @@ h1 {
   margin-top: 20px;
 }
 
-/* =========================
-   MOBILE
-   ========================= */
-
+/* Phone */
 @media (max-width: 768px) {
   .container {
     padding: 12px;
   }
+  
+
 
   .grid2 {
     grid-template-columns: 1fr;

@@ -1,7 +1,9 @@
 let CONFIG = null;
 
+// Shortcut for getting elements by id
 const el = (id) => document.getElementById(id);
 
+// Main screens in the survey flow
 const intro = el("intro");
 const idScreen = el("id-screen");
 const task = el("task");
@@ -11,49 +13,36 @@ const startBtn = el("startBtn");
 const continueBtn = el("continue-btn");
 const confirmIdCheckbox = el("confirm-id");
 const displayParticipantId = el("display-participant-id");
-
 const introMsg = el("introMsg");
 
 const consent = el("consent");
 const ageRange = el("ageRange");
 const gender = el("gender");
 const background = el("background");
-
 const pidOut = el("pid");
 const progressOut = el("progress");
 
 const imgOriginal = el("imgOriginal");
 const imgCompressed = el("imgCompressed");
-
 const score = el("scoreCompressed");
 const scoreVal = el("scoreCompressedVal");
-
 const nextBtn = el("nextBtn");
 
-/* NEW: slider hint element */
 const sliderHint = el("sliderHint");
-
 const taskMsg = el("taskMsg");
 
+// Stores the current participant and answer progress, and make random participantID
 let participant_id = null;
-
 function generateParticipantId() {
   return "p_" + Math.random().toString(36).slice(2, 10);
 }
-
 let idx = 0;
 let responses = [];
 let current = null;
 let pairStartMs = 0;
-
-/* Slider interaction flag */
 let hasMovedSlider = false;
 
-/* =========================
-   FIXED ORDER:
-   avoids repeating same ID and compression type when possible,
-   but NEVER drops any pairs
-========================= */
+//Order pairs so the same ID/compression does not repeat too much
 function fixedOrderBalanced(array) {
   const remaining = [...array];
   const result = [];
@@ -69,11 +58,9 @@ function fixedOrderBalanced(array) {
     if (candidates.length === 0) {
       candidates = remaining.filter(p => p.subject_id !== lastId);
     }
-
     if (candidates.length === 0) {
       candidates = remaining.filter(p => p.compression_type !== lastCompression);
     }
-
     if (candidates.length === 0) {
       candidates = [...remaining];
     }
@@ -86,7 +73,6 @@ function fixedOrderBalanced(array) {
 
     const chosen = candidates[0];
     const chosenIndex = remaining.indexOf(chosen);
-
     result.push(remaining.splice(chosenIndex, 1)[0]);
     lastId = chosen.subject_id;
     lastCompression = chosen.compression_type;
@@ -95,13 +81,10 @@ function fixedOrderBalanced(array) {
   return result;
 }
 
-/* =========================
-   DEMO SETUP (ID 00162)
-========================= */
 
+//Practice images shown before the real survey starts
 const DEMO_ID = "00162";
 const DEMO_FILENAME = "00162_931230_fa.png";
-
 const demoPairs = [
   {
     pair_id: "demo_jpeg_ai",
@@ -126,12 +109,12 @@ const demoPairs = [
 let isDemo = true;
 let demoIdx = 0;
 
-/* ========================= */
 
+
+// Load survey settings and image pairs from Flassk
 async function loadConfig() {
   const r = await fetch("/config");
   CONFIG = await r.json();
-
   CONFIG.pairs = fixedOrderBalanced(CONFIG.pairs);
 
   score.min = CONFIG.scale.min;
@@ -140,6 +123,7 @@ async function loadConfig() {
   scoreVal.textContent = score.value;
 }
 
+// Load both images before showing them to avoid loading delay
 function preloadImages(src1, src2) {
   return Promise.all([
     new Promise((res, rej) => {
@@ -156,10 +140,9 @@ function preloadImages(src1, src2) {
     })
   ]);
 }
-
+// Show pair
 async function showPair(i) {
   taskMsg.textContent = "";
-
   let pair;
 
   if (isDemo) {
@@ -173,9 +156,11 @@ async function showPair(i) {
 
   current = pair;
 
+// Reset slider for each new image pair
   score.value = CONFIG.scale.default;
   scoreVal.textContent = score.value;
 
+// Disable next button until slider has been moved
   hasMovedSlider = false;
   nextBtn.disabled = true;
 
@@ -190,9 +175,11 @@ async function showPair(i) {
   imgOriginal.style.opacity = 1;
   imgCompressed.style.opacity = 1;
 
+// Start timer for this image pair
   pairStartMs = Date.now();
 }
 
+// Update number shown next to slider
 score.addEventListener("input", () => {
   scoreVal.textContent = score.value;
 
@@ -202,6 +189,7 @@ score.addEventListener("input", () => {
   }
 });
 
+// Check consent and ID before starting the survey
 startBtn.addEventListener("click", () => {
   if (!consent.checked) {
     introMsg.textContent = "Please check the consent box to continue.";
@@ -209,9 +197,7 @@ startBtn.addEventListener("click", () => {
   }
 
   participant_id = generateParticipantId();
-
   displayParticipantId.textContent = participant_id;
-
   intro.classList.add("hidden");
   idScreen.classList.remove("hidden");
 });
@@ -220,6 +206,7 @@ confirmIdCheckbox.addEventListener("change", function () {
   continueBtn.disabled = !this.checked;
 });
 
+// Start practice round
 continueBtn.addEventListener("click", async () => {
   idx = 0;
   responses = [];
@@ -227,13 +214,15 @@ continueBtn.addEventListener("click", async () => {
   isDemo = true;
 
   pidOut.textContent = participant_id;
-
   idScreen.classList.add("hidden");
   task.classList.remove("hidden");
 
   await showPair(0);
 });
 
+
+
+//Save answer and move on
 nextBtn.addEventListener("click", async () => {
   const duration_ms = Date.now() - pairStartMs;
 
@@ -261,7 +250,6 @@ nextBtn.addEventListener("click", async () => {
   };
 
   idx++;
-
   if (idx < CONFIG.pairs.length) {
     await showPair(idx);
   } else {
@@ -269,6 +257,7 @@ nextBtn.addEventListener("click", async () => {
   }
 });
 
+// Send all survey data to Flask backend
 async function submitSurvey() {
   nextBtn.disabled = true;
 
@@ -295,13 +284,11 @@ async function submitSurvey() {
   });
 
   const out = await r.json();
-
   if (!out.ok) {
     taskMsg.textContent = "Submit failed";
     nextBtn.disabled = false;
     return;
   }
-
   task.classList.add("hidden");
   done.classList.remove("hidden");
 }

@@ -3,8 +3,9 @@ from __future__ import annotations
 import os
 import json
 import datetime
+
 import secrets
-import random  # ✅ added for shuffling
+import random  
 from typing import List, Any, Set
 
 from flask import Flask, request, jsonify, render_template, url_for
@@ -16,7 +17,7 @@ except ModuleNotFoundError:
     create_client = None
     Client = None
 
-
+# Get project root folde
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
 app = Flask(
@@ -25,16 +26,16 @@ app = Flask(
     template_folder=os.path.join(BASE_DIR, "templates"),
 )
 CORS(app)
-
 RESULT_DIR = os.path.join(BASE_DIR, "results")
 os.makedirs(RESULT_DIR, exist_ok=True)
+
 
 
 def _get_env_str(name: str) -> str:
     val = os.environ.get(name)
     return val.strip() if isinstance(val, str) else ""
 
-
+# Keeping Supabase credentials in environment variables
 SUPABASE_URL = _get_env_str("SUPABASE_URL")
 SUPABASE_SERVICE_ROLE_KEY = _get_env_str("SUPABASE_SERVICE_ROLE_KEY")
 
@@ -44,6 +45,7 @@ supabase_init_error: str | None = None
 if create_client is None:
     supabase_init_error = "Supabase library not installed (local dev mode)."
 elif SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY:
+    
     try:
         supabase = create_client(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
     except Exception as e:
@@ -52,15 +54,14 @@ elif SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY:
 else:
     supabase_init_error = "Supabase not configured (missing env vars)."
 
-
+# Only selected datasets and IDs
 DATASET_ROOT = "images/dataset"
-
 COLOR_ORIG_DIR = "Color-Uncompressed"
 COLOR_CODECS = ["Color-JPEG-AI", "Color-JPEG-XL", "Color-AVIF"]
-
 INCLUDED_IDS = ["00002", "00003", "00005", "00006", "00013", "00019", "00020", "00157", "00982", "00988", "00161", "00163", "00164", "00165", "00166", "00985"]
-BASE_IMAGES_PER_ID = 1
 
+# Only select 1 base/original image per identity
+BASE_IMAGES_PER_ID = 1
 
 def _static_path_exists(relpath: str) -> bool:
     return os.path.exists(os.path.join(app.static_folder, relpath))
@@ -71,6 +72,8 @@ def _list_files(rel_dir: str) -> List[str]:
     if not os.path.isdir(abs_dir):
         return []
     out = []
+    
+    #Only load png files from dataset folders
     for name in os.listdir(abs_dir):
         if name.lower().endswith(".png") and os.path.isfile(os.path.join(abs_dir, name)):
             out.append(name)
@@ -81,7 +84,8 @@ def _list_files(rel_dir: str) -> List[str]:
 def build_study_pairs() -> tuple[list[dict[str, Any]], list[str]]:
     pairs: list[dict[str, Any]] = []
     missing: list[str] = []
-
+    
+# Check if dataset folders actually exist
     required_top = [COLOR_ORIG_DIR] + COLOR_CODECS
     for top in required_top:
         p = f"{DATASET_ROOT}/{top}"
@@ -102,7 +106,8 @@ def build_study_pairs() -> tuple[list[dict[str, Any]], list[str]]:
         orig_files = set(_list_files(orig_dir))
         if not orig_files:
             continue
-
+            
+        # Find images that exist in every compression folder
         common: Set[str] = set(orig_files)
         for d in codec_dirs:
             common &= set(_list_files(d))
@@ -111,12 +116,13 @@ def build_study_pairs() -> tuple[list[dict[str, Any]], list[str]]:
         if not common_list:
             continue
 
+        #Limit how many images to use per ID
         chosen = common_list[:BASE_IMAGES_PER_ID]
-
         for base_file in chosen:
             original_rel = f"{DATASET_ROOT}/{COLOR_ORIG_DIR}/{id_}/{base_file}"
             for codec in COLOR_CODECS:
                 compressed_rel = f"{DATASET_ROOT}/{codec}/{id_}/{base_file}"
+                # Unique ID for storing responses later
                 pair_id = f"{id_}_{base_file}_vs_{codec.replace('Color-', '').lower()}"
                 pairs.append(
                     {
@@ -131,9 +137,7 @@ def build_study_pairs() -> tuple[list[dict[str, Any]], list[str]]:
 
     return pairs, missing
 
-
 STUDY_PAIRS, DATASET_MISSING = build_study_pairs()
-
 
 @app.get("/")
 def index():
@@ -143,7 +147,6 @@ def index():
 @app.get("/privacy")
 def privacy():
     return render_template("privacy.html")
-
 
 @app.get("/health")
 def health():
@@ -172,12 +175,12 @@ def config():
     for p in STUDY_PAIRS:
         o = p["original_file"]
         c = p["compressed_file"]
-
         if not _static_path_exists(o):
             missing_files.append(o)
         if not _static_path_exists(c):
             missing_files.append(c)
-
+            
+        # Convert image paths so frontend can load them
         pairs_out.append(
             {
                 "pair_id": p["pair_id"],
@@ -189,8 +192,8 @@ def config():
             }
         )
 
-    # ✅ Shuffle pairs to avoid repetition bias
 
+    # Shuffle pairs to avoid repetition bias
     return jsonify(
         {
             "study_id": "dscqs_sfc_v1",
@@ -202,15 +205,15 @@ def config():
         }
     )
 
-
+#  Handle survey submission and save responses to database/local file
 @app.post("/submit")
 def submit():
     data = request.get_json(force=True) or {}
-
     responses = data.get("responses")
     if not isinstance(responses, list) or len(responses) == 0:
         return jsonify({"ok": False, "error": "Missing/invalid responses"}), 400
 
+     # Make sure user answered all image pairs
     expected_pairs = len(STUDY_PAIRS)
     if len(responses) != expected_pairs:
         return jsonify(
@@ -221,6 +224,7 @@ def submit():
         ), 400
 
     study_id = data.get("study_id", "unknown_study")
+    # Generate random participant ID if missing
     participant_id = data.get("participant_id") or f"p_{secrets.token_urlsafe(8)}"
     demographics = data.get("demographics") or {}
     device = data.get("device") or {}
@@ -229,6 +233,7 @@ def submit():
     data["server_received_utc"] = ts
 
     if supabase is None:
+        # Backup responses locally during testing
         filename = f"{participant_id}_{ts}.json"
         path = os.path.join(RESULT_DIR, filename)
         with open(path, "w", encoding="utf-8") as f:
@@ -243,7 +248,7 @@ def submit():
                 "supabase_init_error": supabase_init_error,
             }
         )
-
+    # Store participant info separately
     participant_row = {
         "study_id": study_id,
         "participant_id": participant_id,
@@ -266,6 +271,7 @@ def submit():
             }
         ), 500
 
+    # Save all survey responses here
     response_rows = []
     for r in responses:
         response_rows.append(
@@ -311,8 +317,8 @@ def submit():
             "saved_as": saved_as,
         }
     )
-
-
+    
 if __name__ == "__main__":
+    # Run Flask server locally
     port = int(os.environ.get("PORT", "5000"))
     app.run(host="0.0.0.0", port=port, debug=True)
