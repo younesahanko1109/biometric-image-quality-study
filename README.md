@@ -1,76 +1,93 @@
 # Subjective Quality Study for Face Image Compression (SFC)
-## Project Overview
-This ZIP file contains source files, survey responses and analysis scripts used for developing the Image Quality Survey
-and term paper “Subjective Quality Study for Face Image Compression” in the course IMT4126 Biometrics
 
-The project is based on a web based survey that allows participants to evaluate compressed face images in relation to its original versions based on their perceived cisual quality.
+A research-oriented web application for evaluating perceived visual quality in compressed face images and analysing subjective image quality scores.
 
-## Folder Structure
+**Academic context:** IMT4126 – Biometrics, Norwegian University of Science and Technology (NTNU).
 
-### /templates
+## Project overview
 
-Contains the HTML files used in the web application.
+This project supports the term paper *Subjective Quality Study for Face Image Compression*. It combines a web-based survey, response collection and statistical analysis to compare the perceived visual quality of face images compressed using JPEG-AI, JPEG-XL and AVIF.
 
-- index.html  
-	Main survey interface
+Participants compare original and compressed images and rate the visual quality of the compressed image on a scale from 0 to 100. The survey includes practice examples, progress tracking and balanced ordering of image pairs.
 
-- privacy.html 
-	Privacy policy page describing data collection, GDPR information, and participant rights.
-  
-### /static
+The repository preserves the original academic project, including its application source code, research materials and analysis scripts.
 
-Contains frontend files and dataset used by the survey.
+## Key features
 
-- /images 
-	Dataset images used in the survey.
+- Reference-based subjective image quality assessment
+- Interactive comparison of original and compressed face images
+- Comparison of JPEG-AI, JPEG-XL and AVIF
+- Practice examples and balanced presentation of image pairs
+- Pseudonymous participant identifiers and a consent step
+- Flask API for survey configuration and response submission
+- Supabase integration and local JSON response storage
+- Statistical analysis of quality scores, including participant-level min–max normalization, mean scores and standard deviations
 
-- app.js
-	JavaScript implementation for survey flow, interaction handling, and response submission by participants.
+## Technologies
 
-- styles.css 
-	Styling for the user interface. 
-  
-  
-  
-### /analysis
-Contains python and excel files used for statistical analysis of the participants responses
+| Area | Technologies |
+| --- | --- |
+| Backend | Python, Flask |
+| Frontend | HTML, CSS, JavaScript |
+| Data storage | Supabase, JSON |
+| Statistical analysis | Python, pandas, Excel |
+| Deployment | Gunicorn, Procfile |
+| Version control | Git, GitHub |
 
-- final_scores.xlsx  
-	Distribution of perceived image quality scores
+## Research workflow
 
-- normalized_scores.xlsx  
-	Min-max normalized of participant scores
+1. Present an original face image alongside its compressed version.
+2. Collect the participant's perceived quality rating and timing information.
+3. Store responses using a pseudonymous participant identifier.
+4. Organise and normalise scores by compression method.
+5. Calculate descriptive statistics to support comparison of the compression methods.
 
-- Meanscore.py 
-	Python script to calculate mean scores and standard deviations for each compression method
+## Repository structure
 
- - normalized_scores.py 
-	Python script used to perform min–max normalization for the participants responses, organize normalized scores based on the compression method and generate normalized_scores.xlsx for further analysis
+| Path | Purpose |
+| --- | --- |
+| `server.py` | Flask backend, API endpoints and response storage |
+| `templates/index.html` | Survey interface |
+| `templates/privacy.html` | Participant privacy information |
+| `static/app.js` | Survey flow and client-side interaction |
+| `static/styles.css` | Survey styling |
+| `static/images/` | Research image dataset |
+| `analysis/Meanscore.py` | Mean scores and standard deviations |
+| `analysis/finalscores.py` | Organisation of scores by compression method |
+| `analysis/normalized_scores.py` | Participant-level min–max normalization |
+| `analysis/final_scores.xlsx` | Organised quality scores |
+| `analysis/normalized_scores.xlsx` | Normalised quality scores |
+| `requirements.txt` | Web application dependencies |
+| `Procfile` | Deployment configuration |
 
-- finalscores.py
-	Python script used to read raw responses, organize scores based on compression methdo and generate final_scores.xlsx for further analysis
-	
-## Python Files
+## Running the survey locally
 
-- server.py
-	Flask backend server managing functionality, API handling and data storage
-	
-## Other Files
+From the repository root, create and activate a Python virtual environment (Windows PowerShell):
 
-- requirements.txt 
-	Contains python libraries, flask and supabase packages
-
-- Procfile
-	Deployment configuration file.
-
-- .gitignore and .gitattributes 
-	Git configuration files for repository management and handling file formatting across systems.
-	
-## How to run the survey locally
-Install required dependencies through command prompt:
+```powershell
+python -m venv venv
+.\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-
-Start the Flask server:
-cd C:\dscqs-survey
-venv\Scripts\activate
 python server.py
+```
+
+Open the local URL shown in the terminal (normally `http://localhost:5000`).
+
+The original application can store responses locally when Supabase is not configured. Supabase-backed storage requires the server-side environment variables `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. Never commit real credentials to source control.
+
+Use a local, controlled environment for demonstrations. The original development server is not intended for public production deployment.
+
+## Statistical analysis
+
+The analysis scripts use pandas and Excel-compatible files to organise the survey scores, calculate descriptive statistics and apply min–max normalization. Running these scripts requires pandas, an Excel engine such as openpyxl, the appropriate input files and adjustment of the original machine-specific file paths.
+
+The original analysis scripts and results are preserved without modification.
+
+## Privacy and research data
+
+The survey includes consent and participant privacy information. The repository contains research dataset images and study materials. Access and redistribution must respect the applicable dataset terms, participant consent and institutional requirements. The original research repository is private.
+
+## Project status
+
+Completed academic course project. Preserved as a record of work in biometric image quality assessment, web application development and quantitative data analysis.
+
